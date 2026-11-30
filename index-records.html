@@ -82,6 +82,12 @@
     border-radius:5px;padding:1px 6px;margin-right:2px;
     font-variant-numeric:tabular-nums;
   }
+  /* 赛季徽标：区别于版本徽标，用琥珀色，一眼看出当前在哪个赛季 */
+  #topbar .season{
+    font-size:10px;font-weight:700;letter-spacing:.5px;white-space:nowrap;
+    color:#f0c674;background:#f0c6741a;border:1px solid #f0c67455;
+    border-radius:5px;padding:1px 6px;margin-right:2px;
+  }
   #topbar .sep{width:1px;height:22px;background:var(--line)}
   #topbar .right{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .chip{
@@ -1462,7 +1468,8 @@
          改版后浏览器可能还显示旧样式。这个小徽标直接印在页面右上角，
          一眼就能确认当前浏览器加载的是哪一版 —— 不必再靠刷新碰运气。
          改动样式时同步更新这里的版本号。 -->
-    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v13.3</span>
+    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v13.4</span>
+    <span class="season" id="seasonStamp" title="当前赛季：S2 自 2026-12-04 起，S1 历史已归档到 seasons.S1">S2</span>
     <button class="chip commitall" id="btnCommitAll" type="button"
             title="一次性记录所有卡片里填写了数值的内容">
       <span class="tick">✓</span>记录全部
@@ -1727,6 +1734,12 @@ let ACCOUNTS = [
 /* 日结快照库：{ '2026-09-23': {date, accounts:[...], total:{...}}, ... }
  * 与 ACCOUNTS 一起存进 localStorage / 云端 data.json */
 let SNAPSHOTS = {};
+
+/* 赛季归档（2026-11-30）：{ S1:{完整历史快照}, S2:{...} }
+   每个赛季存的是当时整份 data 的原样备份（accounts/records/snapshots/node/...）。
+   主数据只放当前赛季；旧赛季完整保留在这里，随 serialize 一起透传，
+   不会被页面下次保存抹掉。S1 = 2026-11-10～2026-12-03，S2 从 2026-12-04 起从 0 统计。 */
+let SEASONS = {};
 
 /* 代练人名册：[{name:'卤蛋', rank:2}, ...]
  * 统一在顶部「⚙ 设置」里维护；角色卡片的代练人字段从这里下拉选择。
@@ -3608,6 +3621,8 @@ function saveLocal(){
       /* 数据节点必须透传 —— 存本地、云端、导出都靠它，丢了就不知道当前是哪一段数据 */
       node: NODE || null,
       snapshots: SNAPSHOTS || {},
+      /* 赛季归档（S1）随本地缓存原样透传，绝不能被当前赛季保存抹掉 */
+      seasons: SEASONS || {},
       brokers: BROKERS || [],
       accounts: ACCOUNTS.map(function(c){
         return { id:c.id, account:c.account, name:c.name, level:c.level, job:c.job,
@@ -3725,6 +3740,9 @@ function loadLocal(){
   /* 日结快照：老数据没有这个字段，补空对象 */
   SNAPSHOTS = (data.snapshots && typeof data.snapshots === 'object' && !Array.isArray(data.snapshots))
             ? data.snapshots : {};
+  /* 赛季归档：老数据没有 → 补空对象（S1/S2 完整历史快照，见 SEASONS 注释） */
+  SEASONS = (data.seasons && typeof data.seasons === 'object' && !Array.isArray(data.seasons))
+            ? data.seasons : {};
   /* 代练人名册：老数据没有该字段 → 兜底从现有卡片反推补一份 */
   BROKERS = readBrokers(data.brokers);
   alignBrokers();
@@ -3789,6 +3807,8 @@ function serialize(){
     /* 数据节点（2026-11-10）：随数据一起存，丢了就不知道这段数据从哪起算 */
     node: NODE || null,
     snapshots: SNAPSHOTS || {},
+    /* 赛季归档（S1 历史）随每次保存原样透传，绝不能被当前赛季数据覆盖丢失 */
+    seasons: SEASONS || {},
     brokers: BROKERS || [],
     accounts: ACCOUNTS.map(function(c){
       return { id:c.id, account:c.account, name:c.name, level:c.level, job:c.job,
@@ -3994,6 +4014,8 @@ function adopt(data){
   bumpDataVer();
   SNAPSHOTS = (data.snapshots && typeof data.snapshots === 'object' && !Array.isArray(data.snapshots))
             ? data.snapshots : {};
+  SEASONS = (data.seasons && typeof data.seasons === 'object' && !Array.isArray(data.seasons))
+            ? data.seasons : {};
   healRealMarks();               /* 古老云端数据可能缺 real → 就地自愈 */
   migrateLaborDays();            /* 同理可能缺 laborDays → 从历史 dayLabor 重建 */
   BROKERS = readBrokers(data.brokers);   /* 代练人名册（老数据自动反推） */
@@ -6700,6 +6722,7 @@ document.getElementById('bkList').addEventListener('click', function(e){
 /* 导出本机当前数据为 JSON 备份（「导出备份」按钮 + 「仓库恢复」护栏共用） */
 function downloadLocalBackup(filename){
   const data = { v:2, exportedAt:new Date().toISOString(), node: NODE || null,
+                 seasons: SEASONS || {}, snapshots: SNAPSHOTS || {},
                  brokers:BROKERS, accounts:ACCOUNTS };
   const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
   const a = document.createElement('a');
