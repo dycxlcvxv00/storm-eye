@@ -1506,6 +1506,60 @@
   }
   table.dt td.t .wee{padding:1px 3px;background:#241c3b}
   table.dt td.n i.est{background:#101923}
+
+  /* ============ v14 双晶石 + 产出区线分割（2026-12-11）============
+     用户确认版：卡面剩余晶石拆「未绑定(绿/可交易)｜绑定(紫/不可交易)」两格 + 合计；
+     产出/统计/转移三区从「每格一个内框」改为「共享外框 + 内部细线」，去掉圆角嵌套。
+     字段口径：gemsLeft=未绑定（闭合反推/异界产出/出售/转移全部照旧读它），boundLeft=绑定新增。 */
+  /* --- 卡面双晶石行：共享外框 + 中间竖线，格内数字居中 --- */
+  #cards .vcard .dualgems{display:grid;grid-template-columns:1fr 1fr;
+    border:1px solid rgba(125,165,225,.16);border-radius:7px;overflow:hidden;margin-bottom:0}
+  #cards .vcard .dualgems .dg{padding:5px 4px 6px;text-align:center;min-width:0}
+  #cards .vcard .dualgems .dg.u{background:#0e2a1e;border-right:1px solid rgba(125,165,225,.14)}
+  #cards .vcard .dualgems .dg.b{background:#1a1230}
+  #cards .vcard .dualgems .dg .k{font-size:10px;font-weight:700;letter-spacing:.3px;
+    white-space:nowrap;margin-bottom:1px}
+  #cards .vcard .dualgems .dg.u .k{color:#8fd8b4}
+  #cards .vcard .dualgems .dg.b .k{color:#b9a2e8}
+  #cards .vcard .dualgems .dg .v{font-size:19px;font-weight:800;line-height:1.25;
+    font-variant-numeric:tabular-nums;display:block}
+  #cards .vcard .dualgems .dg .v.ok{color:#6ee7a8}
+  #cards .vcard .dualgems .dg .v.bnd{color:#c9a6ff}
+  /* 合计行：细线分隔，数字仍居中 */
+  #cards .vcard .gemstotal{display:flex;align-items:center;justify-content:center;gap:8px;
+    border:1px solid rgba(125,165,225,.14);border-top:none;
+    border-radius:0 0 7px 7px;padding:3px 6px 4px;background:#0f1420}
+  #cards .vcard .gemstotal .k{font-size:10px;color:#8b97a8;font-weight:700;white-space:nowrap}
+  #cards .vcard .gemstotal .v.tot{font-size:14px;font-weight:800;color:#e8f3ee;
+    font-variant-numeric:tabular-nums}
+  /* --- 录入区双晶石框：两框并排 + 异界按钮 --- */
+  #cards .vcard .gemsrow.dual{grid-template-columns:1fr 1fr auto;gap:6px;align-items:end}
+  #cards .vcard .gemsrow.dual .di{min-width:0;text-align:center}
+  #cards .vcard .gemsrow.dual .di .k{font-size:10px;font-weight:700;margin-bottom:3px;text-align:center}
+  #cards .vcard .gemsrow.dual .di.u .k{color:#8fd8b4}
+  #cards .vcard .gemsrow.dual .di.b .k{color:#b9a2e8}
+  #cards .vcard .gemsrow.dual .di input{width:100%;max-width:none;min-width:0;margin:0;text-align:center}
+  /* --- 产出/统计/转移三区：共享外框 + 内部线分割，无内框无圆角 --- */
+  #cards .vcard .srcrow,
+  #cards .vcard .stats3,
+  #cards .vcard .xfrow{gap:0;padding:0;border:1px solid rgba(125,165,225,.14);
+    border-radius:7px;overflow:hidden}
+  #cards .vcard .srcrow{margin:0 10px 6px}
+  #cards .vcard .stats3{margin:0 10px 6px}
+  #cards .vcard .xfrow{margin:0 10px 6px}
+  #cards .vcard .srcrow .st,
+  #cards .vcard .stats3 .st,
+  #cards .vcard .xfrow .st{border:none;border-radius:0;background:transparent}
+  /* 竖线：每格右缘（末列除外） */
+  #cards .vcard .srcrow .st:not(:last-child),
+  #cards .vcard .stats3 .st:not(:nth-child(3n)),
+  #cards .vcard .xfrow .st:not(:last-child){border-right:1px solid rgba(125,165,225,.12)}
+  /* 横线：统计区第一行下缘 */
+  #cards .vcard .stats3 .st:nth-child(-n+3){border-bottom:1px solid rgba(125,165,225,.12)}
+  /* 各区语义色底保留为浅色条带（不画框，只铺底） */
+  #cards .vcard .srcrow .st.src{padding:5px 3px 6px}
+  #cards .vcard .stats3 .st,
+  #cards .vcard .xfrow .st{padding:4px 3px 5px}
 </style>
 </head>
 <body>
@@ -1518,7 +1572,7 @@
          改版后浏览器可能还显示旧样式。这个小徽标直接印在页面右上角，
          一眼就能确认当前浏览器加载的是哪一版 —— 不必再靠刷新碰运气。
          改动样式时同步更新这里的版本号。 -->
-    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v13.6</span>
+    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v14.0</span>
     <button class="season" id="seasonBtn" type="button"
             title="点击选择赛季：显示各赛季起始时间，点击切换（当前赛季可写，历史归档只读）">
       <span id="seasonStamp">S2</span><span class="caret">▾</span>
@@ -1790,7 +1844,7 @@ function bumpDataVer(){ _dataVer++; invalidateTransferPlan(); }
 
 let ACCOUNTS = [
   { id:'a1', account:'', name:'', level:'', job:'', broker:'',
-  gemsLeft:0, gemsSold:0, soldValue:0, laborCost:0, chaosCost:0,
+  gemsLeft:0, boundLeft:0, gemsSold:0, soldValue:0, laborCost:0, chaosCost:0,
   wealth:0, initLeft:0, records:[], flags:{} }
 ];
 
@@ -3150,6 +3204,10 @@ function totals(c){
   t.laborCost = laborTotal(c);
   /* 剩余：取时序上最后一条录入的值；没有明细时退回基准值 */
   t.gemsLeft = latestLeft(c);
+  /* v14 双晶石：未绑定=gemsLeft（口径不变），绑定=new，合计=两者之和。
+     闭合反推/异界产出/出售/转移全部只读 gemsLeft（未绑定），完全不受绑定影响。 */
+  t.boundLeft = latestBound(c);
+  t.gemsTotal = t.gemsLeft + t.boundLeft;
   return t;
 }
 
@@ -3165,6 +3223,14 @@ function recsAsc(c){
       return ka.localeCompare(kb);
     })
     .map(function(x){ return x.r; });
+}
+/* 最新一次的绑定晶石（v14）：时序上最后一条的 boundLeft；无明细则为基准值。
+   与 latestLeft 完全对称，但绑定晶石不参与闭合反推，只用于卡面/合计展示。 */
+function latestBound(c){
+  const recs = c.records || [];
+  if(!recs.length) return Number(c.boundLeft) || 0;
+  const asc = recsAsc(c);
+  return Number(asc[asc.length - 1].boundLeft) || 0;
 }
 /* 最新一次的剩余晶石 —— 时序上最后一条；无明细则为基准值 */
 function latestLeft(c){
@@ -3355,7 +3421,8 @@ function netProfit(c){ const t = totals(c); return t.soldValue - t.laborCost; }
 function summarize(list){
   return list.reduce(function(a,c){
     const t = totals(c);
-    a.gemsLeft += t.gemsLeft; a.gemsSold += t.gemsSold;
+    a.gemsLeft += t.gemsLeft; a.boundLeft += t.boundLeft; a.gemsTotal += t.gemsTotal;
+    a.gemsSold += t.gemsSold;
     a.soldValue += t.soldValue; a.laborCost += t.laborCost;
     a.chaosCost += t.chaosCost; a.gained += gained(c);
     a.craftCost += t.craftCost;
@@ -3373,7 +3440,7 @@ function summarize(list){
        这里两个都留着，好看出全站到底在倒腾多少晶石。 */
     a.xferIn += t.xferIn; a.xferOut += t.xferOut;
     return a;
-  }, { roles:list.length, gemsLeft:0, gained:0, gemsSold:0,
+  }, { roles:list.length, gemsLeft:0, boundLeft:0, gemsTotal:0, gained:0, gemsSold:0,
        soldValue:0, laborCost:0, profit:0, chaosCost:0, craftCost:0,
        craftInferred:0, unrecordedOther:0,
        dungeonGain:0, hasDun:false, dunManual:false,
@@ -3732,7 +3799,7 @@ function saveLocal(){
       accounts: ACCOUNTS.map(function(c){
         return { id:c.id, account:c.account, name:c.name, level:c.level, job:c.job,
                  broker: (c.broker == null ? '' : String(c.broker)),
-                 gemsLeft:c.gemsLeft, gemsSold:c.gemsSold, soldValue:c.soldValue,
+                 gemsLeft:c.gemsLeft, boundLeft:c.boundLeft||0, gemsSold:c.gemsSold, soldValue:c.soldValue,
                  laborCost:c.laborCost, chaosCost:c.chaosCost||0, wealth:Number(c.wealth)||0,
                  initLeft:Number(c.initLeft)||0, order:Number(c.order)||0,
                  minTier: (c.minTier == null || c.minTier === '') ? '' : Number(c.minTier),
@@ -3779,7 +3846,8 @@ function loadLocal(){
       account: s.account || '', name: s.name || '',
       level: s.level != null ? s.level : '', job: s.job || '',
       broker: s.broker == null ? '' : String(s.broker),
-      gemsLeft: Number(s.gemsLeft)||0, gemsSold: Number(s.gemsSold)||0,
+      gemsLeft: Number(s.gemsLeft)||0, boundLeft: Number(s.boundLeft)||0,
+      gemsSold: Number(s.gemsSold)||0,
       soldValue: Number(s.soldValue)||0, laborCost: Number(s.laborCost)||0,
       chaosCost: Number(s.chaosCost)||0,
       wealth: Number(s.wealth)||0,
@@ -3795,7 +3863,7 @@ function loadLocal(){
            档位快照（wealth/tier/pct/level）同样必须透传 ——
            漏了它，历史记录就只剩「当前档位」，升档后整段历史会被错挂。 */
         return { date:r.date || '', time:r.time || '00:00:00', real: r.real ? 1 : 0,
-                 gemsLeft:Number(r.gemsLeft)||0,
+                 gemsLeft:Number(r.gemsLeft)||0, boundLeft:Number(r.boundLeft)||0,
                  /* gl 必须区分三种状态：1 = 本次实填、0 = 明确沿用、
                     null = 2026-11-11 之前的历史记录（当时每条都填了余额，本身即实测）。
                     统一成 0 会把历史记录误判成「沿用余额」，闭合反推就切不出区间了。 */
@@ -3921,7 +3989,7 @@ function serialize(){
     accounts: ACCOUNTS.map(function(c){
       return { id:c.id, account:c.account, name:c.name, level:c.level, job:c.job,
                broker: (c.broker == null ? '' : String(c.broker)),
-               gemsLeft:c.gemsLeft, gemsSold:c.gemsSold, soldValue:c.soldValue,
+               gemsLeft:c.gemsLeft, boundLeft:c.boundLeft||0, gemsSold:c.gemsSold, soldValue:c.soldValue,
                laborCost:c.laborCost, chaosCost:c.chaosCost||0, wealth:Number(c.wealth)||0,
                  initLeft:Number(c.initLeft)||0, order:Number(c.order)||0,
                  minTier: (c.minTier == null || c.minTier === '') ? '' : Number(c.minTier),
@@ -4067,7 +4135,8 @@ function adopt(data){
       account: s.account || '', name: s.name || '',
       level: s.level != null ? s.level : '', job: s.job || '',
       broker: s.broker == null ? '' : String(s.broker),
-      gemsLeft: Number(s.gemsLeft)||0, gemsSold: Number(s.gemsSold)||0,
+      gemsLeft: Number(s.gemsLeft)||0, boundLeft: Number(s.boundLeft)||0,
+      gemsSold: Number(s.gemsSold)||0,
       soldValue: Number(s.soldValue)||0, laborCost: Number(s.laborCost)||0,
       chaosCost: Number(s.chaosCost)||0,
       wealth: Number(s.wealth)||0,
@@ -4079,7 +4148,7 @@ function adopt(data){
       records: Array.isArray(s.records) ? s.records.map(function(r){
         /* real 同样必须透传（与 loadLocal 一致），否则云端数据一落地归期就错 */
         return { date:r.date || '', time:r.time || '00:00:00', real: r.real ? 1 : 0,
-                 gemsLeft:Number(r.gemsLeft)||0,
+                 gemsLeft:Number(r.gemsLeft)||0, boundLeft:Number(r.boundLeft)||0,
                  /* gl 必须区分三种状态：1 = 本次实填、0 = 明确沿用、
                     null = 2026-11-11 之前的历史记录（当时每条都填了余额，本身即实测）。
                     统一成 0 会把历史记录误判成「沿用余额」，闭合反推就切不出区间了。 */
@@ -4547,7 +4616,8 @@ function renderSummary(sum, animate){
       tip:'纯净口径：只含打异界掉落的晶石。来源：' + (dungeonSourceLabel(sum) || '未记录')
         + '（闭合反推 = 由「剩余晶石 + 秘境消耗 + 卖出 + 转出 − 转入」解收支方程算出来，再按录入时点的来源标记分桶）'
         + (sum.hasMkt ? ('；另有市集收入 ' + intNum(sum.marketGain) + ' 未计入本数') : '') },
-    { cls:'c-left',  slot:'s-data',  ico:'gem',   key:'gemsLeft',   k:'剩余晶石总量',     v:intNum(sum.gemsLeft) },
+    { cls:'c-left',  slot:'s-data',  ico:'gem',   key:'gemsLeft',   k:'剩余晶石总量',     v:intNum(sum.gemsTotal),
+      tip:'未绑定 ' + intNum(sum.gemsLeft) + '（可交易） + 绑定 ' + intNum(sum.boundLeft) + '（不可交易） = 合计 ' + intNum(sum.gemsTotal) },
     { cls:'c-gain',  slot:'s-data',  ico:'gain',  key:'gained',     k:'累计产出(异界+市集)', v:num(sum.gained),
       tip:'产出侧合计 = 异界产出 + 市集收入（已扣内部转移）。'
         + '2026-11-12 起与闭合法口径完全一致（负残差不再被丢弃，改计入装备打造）。'
@@ -4628,7 +4698,11 @@ function refreshNumbers(i){
     /* v12：剩余晶石是输入框 —— 提交后输入框已清空，把当前值放进占位提示 */
     const gli = row.querySelector('.input[data-f="gemsLeft"]');
     if(gli && gli.value === '') gli.placeholder = '当前 ' + intNum(t.gemsLeft) + '（可不填）';
-    setV(row,'gemsLeft',  intNum(t.gemsLeft), 'hit');
+    const bndEl = row.querySelector('.input[data-f="boundLeft"]');
+    if(bndEl && bndEl.value === '') bndEl.placeholder = '当前 ' + intNum(t.boundLeft) + '（可不填）';
+    setV(row,'gemsLeft',  intNum(t.gemsLeft),  'hit');
+    setV(row,'boundLeft', intNum(t.boundLeft), 'hit');
+    setV(row,'gemsTotal', intNum(t.gemsTotal), 'hit');
     /* 累计异界产出：没记过就显示「未记录」（不是 0）——
        0 和"没记"含义完全不同，混起来会让档位分析把未记录当成没产出。
        来源标注：手填（抄游戏画面）还是闭合反推（解收支方程算出来）。 */
@@ -4688,7 +4762,7 @@ function refreshNumbers(i){
   const sum = summarize(ACCOUNTS);
   setText('[data-sum="roles"]',     num(sum.roles));
   setText('[data-sum="dungeonGain"]', sum.hasDun ? intNum(sum.dungeonGain) : '未记录', true);
-  setText('[data-sum="gemsLeft"]',  intNum(sum.gemsLeft),  true);
+  setText('[data-sum="gemsLeft"]',  intNum(sum.gemsTotal), true);
   setText('[data-sum="gained"]',    num(sum.gained),       true);
   setText('[data-sum="gemsSold"]',  intNum(sum.gemsSold),  true);
   setText('[data-sum="soldValue"]', money(sum.soldValue),  true);
@@ -5311,7 +5385,13 @@ function cardHTML(c, i, disp, gc){
   +   '<div class="acct-banner' + (c.account ? '' : ' none') + '">'
   +     (c.account ? esc(c.account) : '未填写账号信息') + '</div>'
   /* 剩余晶石宽行：文本靠左、数值居中 */
-    +   '<div class="gemsbar"><div class="k">剩余晶石</div><span class="v ok" data-v="gemsLeft">' + intNum(t.gemsLeft) + '</span></div>'
+    /* ★v14 双晶石行：未绑定（绿/可交易）｜绑定（紫/不可交易）+ 合计。
+       字段语义：gemsLeft=未绑定（闭合反推/产出口径完全不动）；boundLeft=新增绑定。 */
+    +   '<div class="dualgems">'
+    +     '<div class="dg u"><div class="k">未绑定晶石</div><span class="v ok" data-v="gemsLeft">' + intNum(t.gemsLeft) + '</span></div>'
+    +     '<div class="dg b"><div class="k">绑定晶石</div><span class="v bnd" data-v="boundLeft">' + intNum(t.boundLeft) + '</span></div>'
+    +   '</div>'
+    +   '<div class="gemstotal"><span class="k">剩余合计（未绑定+绑定）</span><span class="v tot" data-v="gemsTotal">' + intNum(t.gemsTotal) + '</span></div>'
   /* ---- 来源区三格（v12）：异界产出 / 市集收入 / 晶石净值 ----
    * 异界产出 = 纯净的「打异界掉落的晶石」。做「档位 → 每日产出」分析只能用这个数。
    * 市集收入 = 标了「市集/转入」的区间的净增残差（闭合残差已扣掉转入 → 不含转移）。
@@ -5409,9 +5489,11 @@ function cardHTML(c, i, disp, gc){
      转移收支已单独一行铺满整行显示（转移支出 | 转移收入），不再重复占录入区的位置。
      转移收入由别的号的「转移晶石 + 转给谁」自动推导，并在闭合反推的
      物理时间窗口里从残差中扣除，不会污染异界/市集两个收入桶。 */
-  +   '<div class="ir wide"><div class="gemsrow">'
-  +     '<div class="k">剩余晶石</div>'
-  +     numInput('gemsLeft','现有多少填多少')
+  +   '<div class="ir wide"><div class="gemsrow dual">'
+  +     '<div class="di u"><div class="k">未绑定晶石</div>'
+  +       numInput('gemsLeft','可交易') + '</div>'
+  +     '<div class="di b"><div class="k">绑定晶石</div>'
+  +       numInput('boundLeft','不可交易') + '</div>'
   +     '<button class="dgbtn' + (dgPickOn(i) ? ' on' : '') + '" type="button" data-dgbtn="' + i + '"'
   +       ' title="点亮 = 本次收入来自异界；不亮 = 来自市集或转入。每次录入后自动复位为灰色，下一次要记异界请重新点亮。"'
   +       ' aria-pressed="' + (dgPickOn(i) ? 'true' : 'false') + '">'
@@ -5737,15 +5819,16 @@ function collectRow(i){
   if(!row) return null;
   const ins = row.querySelectorAll('.input');
   const v = {};
-  let anyFilled = false, leftFilled = false, filledCount = 0;
+  let anyFilled = false, leftFilled = false, boundFilled = false, filledCount = 0;
   Array.prototype.forEach.call(ins, function(el){
     const raw = el.value == null ? '' : String(el.value).trim();
     const n = parseFloat(raw);
     const ok = isFinite(n) && raw !== '';
     /* 余额是「时点值」：0 也是合法状态（晶石花光了），填 0 同样算有效录入；
        其余流水项：0 与留空等价，不触发提交。 */
-    if(ok && (n !== 0 || el.dataset.f === 'gemsLeft')){ anyFilled = true; filledCount++; }
+    if(ok && (n !== 0 || el.dataset.f === 'gemsLeft' || el.dataset.f === 'boundLeft')){ anyFilled = true; filledCount++; }
     if(el.dataset.f === 'gemsLeft' && ok) leftFilled = true;
+    if(el.dataset.f === 'boundLeft' && ok) boundFilled = true;
     v[el.dataset.f] = ok ? n : 0;
   });
   if(!anyFilled) return null;
@@ -5756,8 +5839,8 @@ function collectRow(i){
      两者语义不同，混用会让反序列化读错历史数据。 */
   const dgBtn = row.querySelector('.dgbtn');
   const isDun = !!(dgBtn && dgBtn.classList.contains('on'));
-  return { ins:ins, v:v, leftFilled:leftFilled, filledCount:filledCount,
-           isDun:isDun };
+  return { ins:ins, v:v, leftFilled:leftFilled, boundFilled:boundFilled,
+           filledCount:filledCount, isDun:isDun };
 }
 
 /* 把收集到的值落成一条记录 */
@@ -5765,6 +5848,7 @@ function pushRec(i, got){
   ACCOUNTS[i].records = ACCOUNTS[i].records || [];
   /* 剩余留空 → 沿用当前最新剩余（覆盖语义下，"不改动"才是正确默认） */
   const curLeft = latestLeft(ACCOUNTS[i]);
+  const curBound = latestBound(ACCOUNTS[i]);   /* 绑定晶石：时点值，留空沿用上次 */
   /* date/time 永远如实记录录入时刻（精确到秒），real:1 标记"实际日期口径"；
      归期（8 点分割）由 settleDateOf() 在统计时计算，不改写明细 */
   /* 档位快照（2026-11-09）：把**录入当刻**的财富值/档位/加成%/等级存进这条记录。
@@ -5776,6 +5860,8 @@ function pushRec(i, got){
   const rec = {
     date: nowDate(), time: nowTime(), real: 1,
     gemsLeft:  got.leftFilled ? got.v.gemsLeft : curLeft,
+    /* 绑定晶石（v14）：时点值，同样区分「实填」与「沿用」，不参与闭合反推 */
+    boundLeft: got.boundFilled ? got.v.boundLeft : curBound,
     /* gl=1 表示这条的剩余晶石是「本次实填」的；gl=0 = 沿用了旧值。
        闭合反推必须知道期末余额是哪条真正填出来的 ——
        否则当天多条记录里，末尾几条沿用值会把期末余额污染掉，方程算出假数。 */
@@ -6076,7 +6162,7 @@ function anyInputFilled(row){
     const raw = el.value == null ? '' : String(el.value).trim();
     const n = parseFloat(raw);
     /* 与 collectRow 同口径：余额填 0 也算有效（时点值），流水 0 不算 */
-    if(el.dataset.f === 'gemsLeft') return isFinite(n) && raw !== '';
+    if(el.dataset.f === 'gemsLeft' || el.dataset.f === 'boundLeft') return isFinite(n) && raw !== '';
     return isFinite(n) && raw !== '' && n !== 0;
   });
 }
@@ -6469,7 +6555,7 @@ function modalOk(){
   } else {
     ACCOUNTS.push({
       id:'a' + Date.now(), account:account, name:name, job:job, level:level,
-      gemsLeft:0, gemsSold:0, soldValue:0, laborCost:0, chaosCost:0,
+      gemsLeft:0, boundLeft:0, gemsSold:0, soldValue:0, laborCost:0, chaosCost:0,
       wealth: wealthVal, initLeft: initLeftVal, order: orderVal, minTier: minTierVal, maxTier: maxTierVal,
       broker: brokerVal,
       records:[], flags:{}
@@ -6867,7 +6953,8 @@ document.getElementById('fileInput').addEventListener('change', function(e){
           account: s.account || '', name: s.name || '',
           level: s.level != null ? s.level : '', job: s.job || '',
           broker: s.broker == null ? '' : String(s.broker),
-          gemsLeft: Number(s.gemsLeft)||0, gemsSold: Number(s.gemsSold)||0,
+          gemsLeft: Number(s.gemsLeft)||0, boundLeft: Number(s.boundLeft)||0,
+      gemsSold: Number(s.gemsSold)||0,
           soldValue: Number(s.soldValue)||0, laborCost: Number(s.laborCost)||0,
           chaosCost: Number(s.chaosCost)||0,
           wealth: Number(s.wealth)||0,
@@ -6876,7 +6963,7 @@ document.getElementById('fileInput').addEventListener('change', function(e){
           mapTier: (s.mapTier != null && s.mapTier !== '') ? String(s.mapTier) : '',
           records: Array.isArray(s.records) ? s.records.map(function(r){
             return { date:r.date || '', time:r.time || '00:00:00', real: r.real ? 1 : 0,
-                     gemsLeft:Number(r.gemsLeft)||0,
+                     gemsLeft:Number(r.gemsLeft)||0, boundLeft:Number(r.boundLeft)||0,
                  /* gl 必须区分三种状态：1 = 本次实填、0 = 明确沿用、
                     null = 2026-11-11 之前的历史记录（当时每条都填了余额，本身即实测）。
                     统一成 0 会把历史记录误判成「沿用余额」，闭合反推就切不出区间了。 */
