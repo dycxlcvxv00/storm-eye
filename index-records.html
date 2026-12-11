@@ -1572,7 +1572,7 @@
          改版后浏览器可能还显示旧样式。这个小徽标直接印在页面右上角，
          一眼就能确认当前浏览器加载的是哪一版 —— 不必再靠刷新碰运气。
          改动样式时同步更新这里的版本号。 -->
-    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v14.2</span>
+    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v14.3</span>
     <button class="season" id="seasonBtn" type="button"
             title="点击选择赛季：显示各赛季起始时间，点击切换（当前赛季可写，历史归档只读）">
       <span id="seasonStamp">S2</span><span class="caret">▾</span>
@@ -3300,7 +3300,7 @@ function recsAsc(c){
     .map(function(x){ return x.r; });
 }
 /* 最新一次的绑定晶石（v14）：时序上最后一条的 boundLeft；无明细则为基准值。
-   与 latestLeft 完全对称，但绑定晶石不参与闭合反推，只用于卡面/合计展示。 */
+   与 latestLeft 完全对称；绑定不参与未绑定闭合方程，但其新增只归异界产出（v14.2/v14.3）。 */
 function latestBound(c){
   const recs = c.records || [];
   if(!recs.length) return Number(c.boundLeft) || 0;
@@ -3330,11 +3330,15 @@ function latestLeft(c){
  * ========================================================== */
 function dayGainMap(c){
   const asc = recsAsc(c);
-  const map = {};        /* date -> {raw, gain, sold, chaos, xfer, firstIdx, lastIdx, count} */
+  const map = {};        /* date -> {raw, gain, boundRaw, boundGain, sold, chaos, xfer, firstIdx, lastIdx, count} */
   let prev = leftBase(c);
+  /* 绑定晶石只能由异界产出（v14.3）：与未绑定平行做一次日级差分，
+     但绑定不参与卖出/消耗/转移回加，也不倒扣 —— 只取正新增。 */
+  let prevBound = Number(c && c.initBoundLeft) || 0;
   asc.forEach(function(r, i){
     const d = settleDateOf(r);
     const cur   = Number(r.gemsLeft)  || 0;
+    const curBound = Math.max(0, Number(r.boundLeft) || 0);
     const p     = recParts(r, c);
     const sold  = p.sold;
     const chaos = Number(r.chaosCost) || 0;
@@ -3349,9 +3353,11 @@ function dayGainMap(c){
     const diff  = (cur - prev) + sold + chaos + craft + xfer;    /* 不 clamp —— 留给日级统一处理 */
     if(d){
       let g = map[d];
-      if(!g) g = map[d] = { date:d, raw:0, gain:0, sold:0, chaos:0, craft:0, xfer:0,
+      if(!g) g = map[d] = { date:d, raw:0, gain:0, boundRaw:0, boundGain:0,
+                             sold:0, chaos:0, craft:0, xfer:0,
                              firstIdx:i, lastIdx:i, count:0 };
       g.raw  += diff;
+      g.boundRaw += (curBound - prevBound);
       g.sold += sold;
       g.chaos+= chaos;
       g.craft+= craft;
@@ -3360,6 +3366,7 @@ function dayGainMap(c){
       g.count++;
     }
     prev = cur;
+    prevBound = curBound;
   });
   /* 日级 clamp（2026-11-12 修正）
      ----------------------------------------------
@@ -3381,7 +3388,12 @@ function dayGainMap(c){
     g.unrec = unrec;
     /* 毛产出 = raw + 未记录支出（把支出从净额里摘出去，剩下纯产出） */
     const gross = g.raw + unrec;
-    g.gain = gross > 0 ? gross : 0;      /* 日级唯一一次 clamp（作用于毛产出） */
+    const boundGain = Number(g.boundRaw) > 0 ? Number(g.boundRaw) : 0;
+    g.boundGain = boundGain;
+    /* 累计产出 = 未绑定毛产出 + 新增绑定（绑定只能来自异界）
+       —— 不再让「累计产出(异界+市集)」只显示未绑定残差，
+          否则明明没有市集收入，顶部仍出现一个比「异界产出」小的假数。 */
+    g.gain = (gross > 0 ? gross : 0) + boundGain;
   });
   return map;
 }
