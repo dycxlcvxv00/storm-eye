@@ -1572,7 +1572,7 @@
          改版后浏览器可能还显示旧样式。这个小徽标直接印在页面右上角，
          一眼就能确认当前浏览器加载的是哪一版 —— 不必再靠刷新碰运气。
          改动样式时同步更新这里的版本号。 -->
-    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v14.1</span>
+    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v14.2</span>
     <button class="season" id="seasonBtn" type="button"
             title="点击选择赛季：显示各赛季起始时间，点击切换（当前赛季可写，历史归档只读）">
       <span id="seasonStamp">S2</span><span class="caret">▾</span>
@@ -2641,15 +2641,35 @@ function dungeonGainOf(r){
  *   算不出来 → null（表示「不可算」，绝不当作 0）。
  *   （历史遗留的 dg=1 手填值仍被识别 —— 万一有老记录带手填值，别浪费掉。）
  * 返回 { v, src }：src = 'manual'（历史手填）| 'closure'（闭合反推）| 'legacy'（历史推定） */
+/* 本段「新增绑定晶石」—— 用户口径：绑定晶石只能来自异界产出。
+   归档视图不启用：S1 时代没有 boundLeft，历史数字保持原样。 */
+function boundGainOf(r, c){
+  if(!isLiveSeasonView()) return 0;
+  const g = closureAttribution(c).get(r);
+  if(!g) return 0;
+  return Math.round(Number(g.boundGain) || 0);
+}
+
 function dungeonGainEffective(r, c){
-  /* ★ 用户口径（2026-12-11）：只要录入时勾选了「异界」，这一段的残差就全是异界产出。
-     不再因为「跨结算日/断天」这类诊断标记而丢弃 —— 那些只是提醒归属日可能不准，
-     不代表钱不是异界来的。归档视图不启用，S1 历史数字原样保留。 */
-  if(isLiveSeasonView() && srcMark(r) === 'dun'){
+  /* ★ 用户口径（2026-12-11 / 12-12）：
+     · 只要勾选了「异界」，未绑定残差**全部**是异界产出；
+     · 绑定晶石**只能由异界产出**，所以不管勾异界还是市集，新增绑定都归异界桶；
+     · 不再因为「跨结算日/断天」诊断标记丢弃 —— 那只是归属日提醒，不改来源。
+     归档视图不启用，S1 历史数字原样保留。 */
+  if(isLiveSeasonView()){
     const g = closureAttribution(c).get(r);
     if(g){
       const raw = Math.round(Number(g.raw) || 0);
-      return { v: raw > 0 ? raw : 0, src: g.legacy ? 'legacy' : 'closure' };
+      const bound = Math.round(Number(g.boundGain) || 0);
+      const unbound = srcMark(r) === 'dun' ? (raw > 0 ? raw : 0) : 0;
+      if(unbound > 0 || bound > 0){
+        let src = 'closure';
+        if(!unbound && bound) src = 'bound';
+        else if(g.legacy && !bound) src = 'legacy';
+        return { v: unbound + bound, src: src, unbound: unbound, bound: bound };
+      }
+      /* 勾了异界但这段确实没产出 → 算「有记录、值为 0」，别显示「未记录」 */
+      if(srcMark(r) === 'dun') return { v: 0, src: 'closure', unbound:0, bound:0 };
     }
   }
   const cl = closureGainOf(r, c);
@@ -2730,11 +2750,13 @@ function dungeonEffectiveByDay(c){
  * 混合 = 同一个角色两种来源都有。 */
 function dungeonSourceLabel(t){
   if(!t || !t.hasDun) return '';
-  if(t.dunManual && t.dunFromClosure) return '手填+闭合';
-  if(t.dunManual) return '手填';
-  if(t.dunFromClosure && t.dunLegacy) return '闭合+历史';
-  if(t.dunFromClosure) return '闭合反推';
-  if(t.dunLegacy) return '历史推定';
+  const b = t.dunFromBound ? '+绑定' : '';
+  if(t.dunManual && t.dunFromClosure) return '手填+闭合' + b;
+  if(t.dunManual) return '手填' + b;
+  if(t.dunFromClosure && t.dunLegacy) return '闭合+历史' + b;
+  if(t.dunFromClosure) return '闭合反推' + b;
+  if(t.dunLegacy) return '历史推定' + b;
+  if(t.dunFromBound) return '绑定晶石';
 
   return '';
 }
@@ -2936,6 +2958,14 @@ function closureSegments(c){
     const end   = Number(recs[to].gemsLeft) || 0;
     const start = (i >= 0) ? (Number(recs[i].gemsLeft) || 0)
                            : (firstIsAnchor ? initL : (Number(recs[0].gemsLeft) || 0));
+    /* 绑定晶石（2026-12-12）：绑定**只能由异界产出**，不参与未绑定的闭合方程。
+       本段新增绑定 = 本锚点 boundLeft − 上一锚点 boundLeft；赛季首条（zeroStart）期初按 0。
+       绑定晶石不进市集桶，也不能被转移，所以只归异界产出。 */
+    const boundEnd   = Math.max(0, Number(recs[to].boundLeft) || 0);
+    const boundStart = (i >= 0) ? (Math.max(0, Number(recs[i].boundLeft) || 0))
+                       : (firstIsAnchor ? (Math.max(0, Number(c.initBoundLeft) || 0))
+                                        : (Math.max(0, Number(recs[0].boundLeft) || 0)));
+    const boundGain = Math.max(0, boundEnd - boundStart);
 
     let outSum = 0;
     rs.forEach(function(r){
@@ -3059,6 +3089,7 @@ function closureSegments(c){
     }
 
     out.push({ rec:recs[to], v:v, raw:vRaw, known:!why, why:why, start:start, end:end,
+               boundStart:boundStart, boundEnd:boundEnd, boundGain:boundGain,
                out:outSum, inflow:xferInSum, count:rs.length + (baseInOut?1:0), date:date,
                from:from, to:to, src:src, legacy:srcLegacy,
                /* 未记录支出（残差为负时）：金额 + 归因 */
@@ -3193,7 +3224,7 @@ function totals(c){
                  （打造录入框已撤，只能靠余额反推）；unrecordedOther 恒为 0。 */
               craftInferred:0, unrecordedOther:0,
               dungeonGain:0, hasDun:false, dunManual:false,
-              dunFromClosure:false, dunLegacy:false,
+              dunFromClosure:false, dunLegacy:false, dunFromBound:false,
               /* 市集收入：dsrc=mkt 段的净增残差（**已扣转入**，与转移天然不重叠） */
               marketGain:0, hasMkt:false,
               /* 转移收支：站内搬砖，单独统计，不与产出混在一起 */
@@ -3216,6 +3247,8 @@ function totals(c){
       if(dg.src === 'manual') t.dunManual = true;
       else if(dg.src === 'closure') t.dunFromClosure = true;
       else if(dg.src === 'legacy') t.dunLegacy = true;
+      else if(dg.src === 'bound') t.dunFromBound = true;
+      if((dg.bound || 0) > 0) t.dunFromBound = true;   /* 绑定并入异界时 src 仍是 closure */
     }
     /* 市集收入桶：标了 mkt 的区间的净增残差 ——
        不算异界产出，单独归集。闭合残差已把「转入」扣掉，
@@ -3476,6 +3509,8 @@ function summarize(list){
       if(t.dunManual) a.dunManual = true;
       if(t.dunFromClosure) a.dunFromClosure = true;
       if(t.dunLegacy) a.dunLegacy = true;
+      if(t.dunFromBound) a.dunFromBound = true;
+      /* 绑定晶石无论勾异界还是市集都归异界桶 */
     }
     if(t.hasMkt){ a.marketGain += t.marketGain; a.hasMkt = true; }
     /* 转移收支（站点级）：站内搬砖的总量 —— 转出与转入会互相抵消，
@@ -3486,7 +3521,7 @@ function summarize(list){
        soldValue:0, laborCost:0, profit:0, chaosCost:0, craftCost:0,
        craftInferred:0, unrecordedOther:0,
        dungeonGain:0, hasDun:false, dunManual:false,
-       dunFromClosure:false, dunLegacy:false,
+       dunFromClosure:false, dunLegacy:false, dunFromBound:false,
        marketGain:0, hasMkt:false,
        xferIn:0, xferOut:0 });
 }
@@ -3537,7 +3572,7 @@ function dayTotals(c, dayRecs){
   const t = { gemsLeft:0, gained:0, gemsSold:0, soldValue:0,
               laborCost:0, profit:0, chaosCost:0, transfer:0, recordCount:0,
               dungeonGain:0, hasDun:false, otherGain:0,
-              dunManual:false, dunFromClosure:false, dunLegacy:false,
+              dunManual:false, dunFromClosure:false, dunLegacy:false, dunFromBound:false,
               marketGain:0, hasMkt:false };
   if(!dayRecs || !dayRecs.length) return t;
   const day = settleDateOf(dayRecs[0]);
@@ -3559,6 +3594,8 @@ function dayTotals(c, dayRecs){
       if(dg.src === 'manual') t.dunManual = true;
       else if(dg.src === 'closure') t.dunFromClosure = true;
       else if(dg.src === 'legacy') t.dunLegacy = true;
+      else if(dg.src === 'bound') t.dunFromBound = true;
+      if((dg.bound || 0) > 0) t.dunFromBound = true;   /* 绑定并入异界时 src 仍是 closure */
     }
     const mg = marketGainEffective(r, c);
     if(mg.v != null){ t.marketGain += mg.v; t.hasMkt = true; }
@@ -4931,16 +4968,21 @@ function detailHTML(i){
                     : '这条记录无法反推异界产出')))
         + '">—</td>'
       : '<td class="n dun' + z(dgE.v) + (dgE.v < 0 ? ' neg' : '') + '" title="'
-        + (dgE.src === 'manual'
-            ? '纯净口径：本次打异界掉落的晶石（历史手填值）'
-            : (dgE.src === 'legacy'
-                ? '纯净口径：由「剩余晶石 + 秘境消耗 + 卖出 + 转出 − 转入」解收支方程反推。'
-                  + '本条是 2026-11-11 之前的历史记录，没有来源标记，按异界推定'
-                : '纯净口径：由「剩余晶石 + 秘境消耗 + 卖出 + 转出 − 转入」解收支方程反推得出（本次来源标记：异界）'))
+        + (dgE.src === 'bound'
+            ? '本次只有绑定晶石新增：绑定晶石只能来自异界产出，已并入本列（未绑定残差归市集/转入）'
+            : (dgE.src === 'manual'
+                ? '纯净口径：本次打异界掉落的晶石（历史手填值）'
+                : (dgE.src === 'legacy'
+                    ? '纯净口径：由「剩余晶石 + 秘境消耗 + 卖出 + 转出 − 转入」解收支方程反推。'
+                      + '本条是 2026-11-11 之前的历史记录，没有来源标记，按异界推定'
+                    : '纯净口径：由「剩余晶石 + 秘境消耗 + 卖出 + 转出 − 转入」解收支方程反推得出（本次来源标记：异界）')))
+        + ((dgE.bound || 0) > 0
+            ? '；其中绑定晶石 ' + intNum(dgE.bound) + '（绑定只能由异界产出，已并入）' : '')
         + unrecNote
         + '">' + intNum(dgE.v)
         + (dgE.src === 'closure' ? '<i class="est" title="由收支闭合方程反推，非手工填写">闭</i>' : '')
         + (dgE.src === 'legacy' ? '<i class="est" title="历史记录无来源标记，按异界推定">推</i>' : '')
+        + ((dgE.bound || 0) > 0 ? '<i class="est" title="含绑定晶石产出（绑定只能来自异界）">绑</i>' : '')
         + '</td>';
     /* 市集收入：闭合残差里归到「市集/转入」桶的部分（**已自动扣除转入**）。
        与异界产出互斥 —— 一段残差只会进其中一个桶。
@@ -5440,7 +5482,7 @@ function cardHTML(c, i, disp, gc){
    * 晶石净值 = 异界产出 + 市集收入 = 这个号这段时间真正净赚的晶石（不含站内搬砖）。 */
   +   '<div class="srcrow">'
   +     '<div class="st src dun"><div class="k">异界产出</div><span class="v dun" data-v="dungeonGain" '
-  +       'title="纯净口径：只含打异界掉落的晶石。来源：手填 / 闭合反推（由剩余晶石 + 秘境消耗 + 卖出 + 转出 − 转入解方程算出，并按录入时点的「异界」按钮归到异界桶）。'
+  +       'title="纯净口径：打异界掉落的晶石。勾选「异界」时未绑定残差全部计入；绑定晶石只能由异界产出，新增绑定无论是否勾选都并入本格。来源：手填 / 闭合反推（由剩余晶石 + 秘境消耗 + 卖出 + 转出 − 转入解方程算出）。'
   +       '做「财富值档位 → 每日产出」分析请用这个数">'
   +       (t.hasDun ? intNum(t.dungeonGain) : '未记录') + '</span></div>'
   +     '<div class="st src mkt"><div class="k">市集收入</div><span class="v mkt" data-v="marketGain" '
@@ -5574,7 +5616,7 @@ function daySummarize(date){
   const acc = { roles:0, records:0, gained:0, gemsSold:0,
                 soldValue:0, laborCost:0, profit:0, chaosCost:0,
                 dungeonGain:0, hasDun:false, otherGain:0,
-              dunManual:false, dunFromClosure:false, dunLegacy:false,
+              dunManual:false, dunFromClosure:false, dunLegacy:false, dunFromBound:false,
               marketGain:0, hasMkt:false };
   ACCOUNTS.forEach(function(c){
     const dayRecs = groupRecordsByDate(c)[date];
@@ -5594,6 +5636,8 @@ function daySummarize(date){
       if(t.dunManual) acc.dunManual = true;
       if(t.dunFromClosure) acc.dunFromClosure = true;
       if(t.dunLegacy) acc.dunLegacy = true;
+      if(t.dunFromBound) acc.dunFromBound = true;
+      /* 绑定晶石无论勾异界还是市集都归异界桶 */
     }
     if(t.hasMkt){ acc.marketGain += t.marketGain; acc.hasMkt = true; }
     acc.otherGain += t.otherGain;
