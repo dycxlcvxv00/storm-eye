@@ -1572,7 +1572,7 @@
          改版后浏览器可能还显示旧样式。这个小徽标直接印在页面右上角，
          一眼就能确认当前浏览器加载的是哪一版 —— 不必再靠刷新碰运气。
          改动样式时同步更新这里的版本号。 -->
-    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v14.0</span>
+    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v14.1</span>
     <button class="season" id="seasonBtn" type="button"
             title="点击选择赛季：显示各赛季起始时间，点击切换（当前赛季可写，历史归档只读）">
       <span id="seasonStamp">S2</span><span class="caret">▾</span>
@@ -1871,6 +1871,15 @@ let CURRENT_SEASON = 'S2';
    ★ 只读保护在六个底层写入口兜底，即便归档视图下误触录入也不落盘、不推云端。 */
 let VIEW_SEASON = 'S2';
 let LIVE_SEASON = null;
+
+/* 当前是否看的是「可写现场」（S2 等），不是历史归档。
+   ★ 统计口径的修正只作用于可写现场：切到 S1 归档时仍用当年的老口径，
+     归档数字保持原样，不会被新规则追改。 */
+function isLiveSeasonView(){ return VIEW_SEASON === CURRENT_SEASON; }
+function currentSeasonStart(){
+  const s = seasonById(CURRENT_SEASON);
+  return (s && s.start) || '';
+}
 
 /* 从云端数据抽赛季表；老数据没有 seasonList 时用内置默认（S1 归档 + S2 当前 + S3/S4 待定） */
 function readSeasonList(d){
@@ -2633,6 +2642,16 @@ function dungeonGainOf(r){
  *   （历史遗留的 dg=1 手填值仍被识别 —— 万一有老记录带手填值，别浪费掉。）
  * 返回 { v, src }：src = 'manual'（历史手填）| 'closure'（闭合反推）| 'legacy'（历史推定） */
 function dungeonGainEffective(r, c){
+  /* ★ 用户口径（2026-12-11）：只要录入时勾选了「异界」，这一段的残差就全是异界产出。
+     不再因为「跨结算日/断天」这类诊断标记而丢弃 —— 那些只是提醒归属日可能不准，
+     不代表钱不是异界来的。归档视图不启用，S1 历史数字原样保留。 */
+  if(isLiveSeasonView() && srcMark(r) === 'dun'){
+    const g = closureAttribution(c).get(r);
+    if(g){
+      const raw = Math.round(Number(g.raw) || 0);
+      return { v: raw > 0 ? raw : 0, src: g.legacy ? 'legacy' : 'closure' };
+    }
+  }
   const cl = closureGainOf(r, c);
   if(cl != null){
     const s = closureSrcOf(r, c);
@@ -2659,7 +2678,9 @@ function unrecordedOutOf(r, c){
        「装备打造 +700」的矛盾（收入侧不算，支出侧却算了）。
        unrecordedByDate() 早就检查了 known，这里补上同样的检查，
        两处口径才一致。 */
-  if(!g.known) return { amt:0, kind:'' };
+  /* 当前赛季明确勾选来源的段，残差照样归因（负数=装备打造），
+     不受「跨结算日/断天」诊断标记影响；归档仍按老规则跳过。 */
+  if(!g.known && !(isLiveSeasonView() && srcMark(r))) return { amt:0, kind:'' };
   const amt = Number(g.unrec) || 0;
   return { amt:amt, kind:g.unrecKind || '' };
 }
@@ -2667,6 +2688,14 @@ function unrecordedOutOf(r, c){
 /* 一条记录的「市集/转入」桶残差（标了 mkt 的区间的净增）
    —— 这部分不是异界产出，做档位分析时不能混进去。 */
 function marketGainEffective(r, c){
+  /* 与异界对称：当前赛季明确勾了「市集/转入」的残差直接归市集桶 */
+  if(isLiveSeasonView() && srcMark(r) === 'mkt'){
+    const g = closureAttribution(c).get(r);
+    if(g){
+      const raw = Math.round(Number(g.raw) || 0);
+      return { v: raw > 0 ? raw : 0, src: g.legacy ? 'legacy' : 'closure' };
+    }
+  }
   const cl = closureGainOf(r, c);
   if(cl == null) return { v: null, src: '' };
   const s = closureSrcOf(r, c);
@@ -2838,6 +2867,15 @@ function closureSegments(c){
      现有 26 个账号的初始存量全是 0，所以这条分支对存量数据零影响。 */
   const initL = Number(c.initLeft) || 0;
   const hasInit = initL > 0;
+  /* 赛季从 0 统计（S2 起）：当前赛季的首条记录如果明确勾选了来源，
+     它就是本赛季第一次实测盘点，期初余额就是 0。
+     勾选异界 → 这条余额全部是异界产出；勾选市集 → 全部归市集收入。
+     归档视图不启用这条，避免改写 S1 已经定稿的历史数字。 */
+  const seasonStart = currentSeasonStart();
+  const zeroStart = isLiveSeasonView() && !hasInit && seasonStart
+                 && (c.records || []).length
+                 && settleDateOf((c.records || [])[0]) >= seasonStart
+                 && !!srcMark((c.records || [])[0]);
   /* `gl` 的语义只有**新口径记录**才有意义 ——
      设备端（手机那边）会把老记录统一补成 gl:0、mkt:null、craft:null 等等，
      那是「把缺失字段填成默认值」的副作用，**不代表「这次沿用了旧余额」**。
@@ -2853,17 +2891,21 @@ function closureSegments(c){
                      （没变 = 沿用上一条的值，不是新快照）
      第一条记录默认不作锚点 —— 它代表的是「开始记账时手里有多少」，
      是后面所有区间的期初余额，把它当锚点会把初始存量算成产出。
-     例外：填了「初始存量」时，它才是真实的期初余额，第一条记录就是第一个盘点点。 */
+     例外 1：填了「初始存量」时，它才是真实的期初余额，第一条记录就是第一个盘点点。
+     例外 2：赛季从 0 统计且首条明确勾选了来源（zeroStart）→ 期初就是 0，
+             这条就是本赛季第一次盘点；勾选的残差全部归对应来源桶。 */
   const anchors = [];
   recs.forEach(function(r, i){
     const gl = glOf(r);
     if(i === 0){
       /* 填了「初始存量」且这条是**实测**（gl===1）→ 它就是第一个盘点点，
          第一天的产出也算得出来。
+         zeroStart（赛季从 0 起 + 明确勾选来源）→ 首条就是第一次盘点，
+         期初 = 0，整条余额按勾选归桶。
          历史记录不行：老记录的余额到底是实测还是沿用无从判断，
          而且老记录可能还带着「手填异界产出」，一旦让闭合值顶掉它就会丢数。
-         → 老记录的第一条永远只作「存量基准」。 */
-      if(hasInit && gl === 1) anchors.push(i);
+         → 归档里的老记录第一条永远只作「存量基准」。 */
+      if((hasInit && gl === 1) || zeroStart) anchors.push(i);
       return;
     }
     if(gl === 1){ anchors.push(i); return; }
