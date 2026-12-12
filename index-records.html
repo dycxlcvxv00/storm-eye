@@ -1572,7 +1572,7 @@
          改版后浏览器可能还显示旧样式。这个小徽标直接印在页面右上角，
          一眼就能确认当前浏览器加载的是哪一版 —— 不必再靠刷新碰运气。
          改动样式时同步更新这里的版本号。 -->
-    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v14.3</span>
+    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v14.4</span>
     <button class="season" id="seasonBtn" type="button"
             title="点击选择赛季：显示各赛季起始时间，点击切换（当前赛季可写，历史归档只读）">
       <span id="seasonStamp">S2</span><span class="caret">▾</span>
@@ -2650,6 +2650,31 @@ function boundGainOf(r, c){
   return Math.round(Number(g.boundGain) || 0);
 }
 
+/* 绑定晶石减少 → 装备打造（v14.4，2026-12-12）
+ * 绑定只能来自异界产出，且只能用于「秘境消耗」或「装备打造」（不能转移、不能卖出）。
+ * 所以绑定减少额扣掉本条录入的秘境消耗，剩下的就是绑定侧的装备打造：
+ *     绑定打造 = max(0, 上条 boundLeft − 本条 boundLeft − 本条 chaosCost)
+ * 与未绑定侧「负残差扣秘境+转移后归打造」口径对称 —— 用户口径：
+ *   「绑定晶石减少，但未录入秘境消耗时，也算做装备打造」。
+ * ★ 为什么按相邻记录、不用锚点段：绑定减少几乎都发生在 gl=0 的沿用记录上
+ *   （只更新了绑定余额/秘境消耗，没重填未绑定剩余），那些记录不是锚点，
+ *   走 closureSegments 会被吞掉 —— 必须直接比较相邻两条的 boundLeft。
+ * 赛季首条期初按 0（S2 从 0 起），只有新增没有减少，跳过 idx=0。
+ * 归档视图不启用：S1 无 boundLeft，历史数字保原样。 */
+function boundCraftOf(r, c){
+  if(!isLiveSeasonView()) return 0;
+  const asc = recsAsc(c);
+  const idx = asc.indexOf(r);
+  if(idx <= 0) return 0;
+  const prev = asc[idx-1];
+  if(prev.boundLeft == null || r.boundLeft == null) return 0;  /* 老记录无绑定字段，跳过 */
+  const drop = (Number(prev.boundLeft)||0) - (Number(r.boundLeft)||0);
+  if(drop <= 0) return 0;
+  const chaos = Math.max(0, Number(r.chaosCost) || 0);         /* 本条录入的秘境消耗先抵扣 */
+  const craft = drop - chaos;
+  return craft > 0 ? Math.round(craft) : 0;
+}
+
 function dungeonGainEffective(r, c){
   /* ★ 用户口径（2026-12-11 / 12-12）：
      · 只要勾选了「异界」，未绑定残差**全部**是异界产出；
@@ -3223,6 +3248,8 @@ function totals(c){
                  2026-11-13 起：负残差扣除秘境与转移后**全部**归入「打造消耗」
                  （打造录入框已撤，只能靠余额反推）；unrecordedOther 恒为 0。 */
               craftInferred:0, unrecordedOther:0,
+              /* v14.4：绑定晶石减少扣掉秘境消耗后，剩余计入装备打造（绑定只用于秘境/打造） */
+              craftBound:0,
               dungeonGain:0, hasDun:false, dunManual:false,
               dunFromClosure:false, dunLegacy:false, dunFromBound:false,
               /* 市集收入：dsrc=mkt 段的净增残差（**已扣转入**，与转移天然不重叠） */
@@ -3268,9 +3295,11 @@ function totals(c){
       if(uo.kind === 'craft') t.craftInferred += uo.amt;
       else t.unrecordedOther += uo.amt;
     }
+    /* v14.4：绑定晶石减少（扣掉本条秘境消耗后）也算装备打造 */
+    t.craftBound += boundCraftOf(r, c);
   });
-  /* 「装备打造」格 = 已记录的 craft + 推断出来的打造消耗 */
-  t.craftTotal = t.craftCost + t.craftInferred;
+  /* 「装备打造」格 = 手填 craft + 未绑定负残差推断 + 绑定减少扣秘境后归因 */
+  t.craftTotal = t.craftCost + t.craftInferred + t.craftBound;
   /* 转移收支：累计收到的（实收，已扣 5% 手续费）/ 累计转出的（全额离开本号） */
   t.xferIn  = transferInTotal(c);
   t.hasXferIn = t.xferIn > 0;
@@ -3514,6 +3543,7 @@ function summarize(list){
     a.chaosCost += t.chaosCost; a.gained += gained(c);
     a.craftCost += t.craftCost;
     a.craftInferred += t.craftInferred; a.unrecordedOther += t.unrecordedOther;
+    a.craftBound += t.craftBound;
     a.profit += (t.soldValue - t.laborCost);
     /* 异界产出（纯净口径）：只累加记了的；hasDun 表示"至少有角色记过" */
     if(t.hasDun){
@@ -3531,7 +3561,7 @@ function summarize(list){
     return a;
   }, { roles:list.length, gemsLeft:0, boundLeft:0, gemsTotal:0, gained:0, gemsSold:0,
        soldValue:0, laborCost:0, profit:0, chaosCost:0, craftCost:0,
-       craftInferred:0, unrecordedOther:0,
+       craftInferred:0, unrecordedOther:0, craftBound:0,
        dungeonGain:0, hasDun:false, dunManual:false,
        dunFromClosure:false, dunLegacy:false, dunFromBound:false,
        marketGain:0, hasMkt:false,
@@ -4827,13 +4857,15 @@ function refreshNumbers(i){
       + ' = 产出侧合计（不含站内转移 —— 转移是搬砖不是收入）。'
       + '注意这是产出不是净赚：再减去「装备打造 ' + intNum(t.craftTotal)
       + '」和「秘境消耗 ' + intNum(t.chaosCost) + '」才是真正净赚的晶石';
-    /* 装备打造 = 已记录 craft + 推断的打造消耗（负残差） */
+    /* 装备打造 = 手填 craft + 未绑定负残差推断 + 绑定减少扣秘境后推断（v14.4） */
     setV(row,'craftCost', intNum(t.craftTotal), 'hit');
     const craftEl = row.querySelector('[data-v="craftCost"]');
     if(craftEl) craftEl.title = '打造装备、购买物品等消耗掉的晶石。'
-      + '包含两部分：① 已记录的 craft 字段累计 ' + intNum(t.craftCost)
-      + '；② 由负残差推断的打造消耗 ' + intNum(t.craftInferred)
-      + '（余额负增长，扣除秘境消耗与转移之后，剩下的全部算装备打造花费）。'
+      + '包含三部分：① 已记录的 craft 字段累计 ' + intNum(t.craftCost)
+      + '；② 由未绑定余额负增长推断的打造消耗 ' + intNum(t.craftInferred)
+      + '（扣除秘境消耗与转移之后，剩下的全部算装备打造花费）'
+      + '；③ 绑定晶石减少推断 ' + intNum(t.craftBound)
+      + '（绑定只能用于秘境/打造，扣掉本条秘境消耗后的减少额全算打造）。'
       + (t.unrecordedOther > 0
           ? ' 另有 ' + intNum(t.unrecordedOther) + ' 无法归因的支出，需人工核对。'
           : '');
@@ -5013,11 +5045,13 @@ function detailHTML(i){
          不再有「待核对支出」这一档。 */
     const craftManual = (r.craft == null || r.craft === '') ? 0 : (Number(r.craft) || 0);
     const craftInfer  = (uo.kind === 'craft') ? uo.amt : 0;
-    const craftVal    = craftManual + craftInfer;
+    const craftBind   = boundCraftOf(r, c);
+    const craftVal    = craftManual + craftInfer + craftBind;
     const craftOther  = (uo.kind === 'other') ? uo.amt : 0;
     const craftCell = '<td class="n craft' + z(craftVal) + '" title="装备打造：'
       + (craftManual ? '手填 ' + intNum(craftManual) : '无手填值')
       + (craftInfer ? ' ＋ 余额负增长推断 ' + intNum(craftInfer) + '（扣除秘境消耗与转移后的余额，全部算打造花费）' : '')
+      + (craftBind ? ' ＋ 绑定晶石减少推断 ' + intNum(craftBind) + '（绑定只用于秘境/打造，扣掉本条秘境消耗后的余额全算打造）' : '')
       + (craftOther ? '；另有 ' + intNum(craftOther) + ' 无法归因的支出，需人工核对' : '')
       + '">' + intNum(craftVal) + '</td>';
     /* v13.3：本条有异界产出 → 整行加深。只认正数产出；未归因(—)、0、负值都不算 */
@@ -5070,7 +5104,7 @@ function detailHTML(i){
     const craftSum = recs.reduce(function(a, r){
       const manual = (r.craft == null || r.craft === '') ? 0 : (Number(r.craft) || 0);
       const u = unrecordedOutOf(r, c);
-      return a + manual + (u.kind === 'craft' ? u.amt : 0);
+      return a + manual + (u.kind === 'craft' ? u.amt : 0) + boundCraftOf(r, c);
     }, 0);
     if(!recs.length) return '';
     return '<tr class="sumrow">'
@@ -5516,9 +5550,11 @@ function cardHTML(c, i, disp, gc){
   +   '<div class="stats3">'
   +     '<div class="st bg-pur"><div class="k">装备打造</div><span class="v vcraft" data-v="craftCost" '
   +       'title="打造装备、购买物品等消耗掉的晶石。'
-  +       '包含两部分：① 已记录的 craft 字段累计 ' + intNum(t.craftCost)
-  +       '；② 由负残差推断的打造消耗 ' + intNum(t.craftInferred)
-  +       '（余额负增长，扣除秘境消耗与转移之后，剩下的全部算装备打造花费）。'
+  +       '包含三部分：① 已记录的 craft 字段累计 ' + intNum(t.craftCost)
+  +       '；② 由未绑定余额负增长推断的打造消耗 ' + intNum(t.craftInferred)
+  +       '（扣除秘境消耗与转移之后，剩下的全部算装备打造花费）'
+  +       '；③ 绑定晶石减少推断 ' + intNum(t.craftBound)
+  +       '（绑定只能用于秘境/打造，扣掉本条秘境消耗后的减少额全算打造）。'
   +       (t.unrecordedOther > 0
               ? ' 另有 ' + intNum(t.unrecordedOther) + ' 无法归因的支出，需人工核对。'
               : '') + '">'
