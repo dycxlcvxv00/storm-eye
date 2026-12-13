@@ -183,6 +183,14 @@
     background:rgba(255,255,255,0.03);border-bottom:1px solid var(--line);
   }
   tbody tr:hover{background:rgba(47,230,208,0.05)}
+  /* 地图标签整行背景：降临=狂暴(紫)，燃烧=淡红。检测 map/note 文本关键词 */
+  tbody tr.row-berserk{background:rgba(155,92,255,0.16)}
+  tbody tr.row-berserk:hover{background:rgba(155,92,255,0.24)}
+  tbody tr.row-burn{background:rgba(255,92,92,0.13)}
+  tbody tr.row-burn:hover{background:rgba(255,92,92,0.21)}
+  .tag-legend{display:inline-block;padding:1px 8px;border-radius:8px;font-weight:700;font-size:12px}
+  .tag-legend.berserk{background:rgba(155,92,255,0.22);color:#d6b3ff}
+  .tag-legend.burn{background:rgba(255,92,92,0.18);color:#ffb3b3}
   td.map{text-align:left;font-weight:700}
   td.dt{font-size:12.5px;color:var(--dim)}
   .tier{display:inline-block;padding:1px 9px;border-radius:10px;font-size:11.5px;font-weight:800;letter-spacing:.5px}
@@ -350,6 +358,7 @@
       <li><b>获得占当前等级%</b> = 本图获得经验 ÷ 当前等级总经验。</li>
       <li><b>等级累计进度%</b> = 当前经验值 ÷ 当前等级总经验，与游戏经验条 Exp% 一致。</li>
       <li><b>怪物数量%</b> = 该图怪物数量加成总和；<b>晶石(未绑定)</b> = 本次掉落灵魂晶石；<b>绑定晶石</b> = 本次掉落绑定晶石（v15.1 拆分，S1 历史记录的晶石均视为未绑定）。</li>
+      <li><b>整行背景色</b>：<span class="tag-legend berserk">紫色=降临(狂暴)</span> · <span class="tag-legend burn">淡红=燃烧</span>；按地图名/备注里的关键词自动识别。</li>
       <li><b>T 级颜色</b>按强度分七档，档内逐级加艳，T19 为炽焰渐变，见上方图例。</li>
       <li><b>升级总经验</b>按记录自身等级取值（<span class="hl">LEVEL_TOTALS</span> 映射）：S2 当前 73 级 <span class="hl">738,781,700</span>；S1 历史 86 级 <span class="hl">1,999,268,000</span>、87 级 2,125,066,400、88 级 2,260,637,300、89 级 2,396,208,200；升级后新增映射即可，历史口径不变。</li>
       <li>升级当图（跨级）的「本图获得经验」= 补满旧级所需 + 结转新级的读数（记录带显式 <b>gained</b> 字段），当前经验值与累计进度按新等级口径。</li>
@@ -628,9 +637,17 @@ let TH_ROW =
   '<th>获得占当前等级%</th><th>等级累计进度%</th><th>词缀</th><th>备注</th>' +
   '</tr>';
 
+/* 地图标签：从地图名/备注文本识别（不新增字段）。降临=狂暴(紫)，燃烧=淡红 */
+function mapTagClass(r){
+  const txt = String(r.map || '') + ' ' + String(r.note || '');
+  if (/降临/.test(txt)) return 'row-berserk';
+  if (/燃烧/.test(txt)) return 'row-burn';
+  return '';
+}
 function rowHTML(r, idx){
   const afx = affixList(r);
-  return '<tr>' +
+  const tagCls = mapTagClass(r);
+  return '<tr' + (tagCls ? ' class="' + tagCls + '"' : '') + '>' +
   '<td>' + idx + '</td>' +
   '<td class="dt">' + r.dt + '</td>' +
   /* 地图名也可悬停看词缀 */
