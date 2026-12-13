@@ -113,12 +113,49 @@ def cloud_push(data, sha, msg):
     _api('PUT', body)
 
 
+# 赛季（与页面 index-xp.html 同源）
+SEASON_NAMES = {'S1': '降临赛季', 'S2': '纷争赛季', 'S3': '第三赛季', 'S4': '第四赛季'}
+DEFAULT_SEASON_LIST = [
+    {'id': 'S1', 'name': '降临赛季', 'start': '2026-11-10', 'end': '2026-12-03',
+     'status': 'archived', 'records': 441, 'note': '历史 441 条（打图经验全量，含赛季前数据）'},
+    {'id': 'S2', 'name': '纷争赛季', 'start': '2026-12-04', 'end': '',
+     'status': 'current', 'records': 0, 'note': '当前赛季，从新截图开始统计'},
+    {'id': 'S3', 'name': '第三赛季', 'start': '', 'end': '', 'status': 'future', 'records': 0, 'note': '尚未开始'},
+    {'id': 'S4', 'name': '第四赛季', 'start': '', 'end': '', 'status': 'future', 'records': 0, 'note': '尚未开始'},
+]
+
+
+def read_season_list(data):
+    """从云端数据抽赛季表；老数据没有 seasonList 时用内置默认（S1 降临 / S2 纷争 / S3 S4 待定）。"""
+    lst = (data or {}).get('seasonList')
+    if not isinstance(lst, list) or not lst:
+        return [dict(x) for x in DEFAULT_SEASON_LIST]
+    out = []
+    for x in lst:
+        sid = str(x.get('id', ''))
+        out.append({
+            'id': sid, 'name': x.get('name') or SEASON_NAMES.get(sid, sid),
+            'start': str(x.get('start', '')), 'end': str(x.get('end', '')),
+            'status': x.get('status') if x.get('status') in ('current', 'archived', 'future') else 'future',
+            'records': int(x.get('records') or 0), 'note': str(x.get('note', '')),
+        })
+    return out
+
+
+def current_season_id(data):
+    for x in read_season_list(data):
+        if x['status'] == 'current':
+            return x['id']
+    return (data or {}).get('currentSeason') or 'S2'
+
+
 def cloud_save(records, msg):
-    """把记录列表整份写回云端，自动带上摘要字段。"""
+    """把记录列表整份写回当前赛季的 records，自动带上摘要字段。
+       archive（seasons.*）、赛季表、currentSeason 必须原样透传，否则下次保存会抹掉归档。"""
     data, sha = cloud_pull()
     if data is None:
         data = {'v': 1, 'records': []}
-    data['v'] = 1
+    data['v'] = 2
     data['records'] = records
     data['savedAt'] = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.') + \
         '%03dZ' % (datetime.now(timezone.utc).microsecond // 1000)
@@ -128,6 +165,16 @@ def cloud_save(records, msg):
     if records:
         data['role'] = records[-1].get('role', '')
         data['level'] = records[-1].get('level', 0)
+    # 赛季字段透传：缺 seasonList 的老数据补默认；seasons 原样保留
+    data['seasonList'] = read_season_list(data)
+    data['currentSeason'] = current_season_id(data)
+    if 'seasons' not in data or not isinstance(data['seasons'], dict):
+        data['seasons'] = {}
+    # 赛季表里当前赛季的记录数同步刷新
+    cur = current_season_id(data)
+    for x in data['seasonList']:
+        if x['id'] == cur and x['status'] == 'current':
+            x['records'] = len(records)
     cloud_push(data, sha, msg)
     return data
 
@@ -414,6 +461,12 @@ def cmd_status(a):
           % (last.get('dt'), last.get('tier'), last.get('map'),
              fmt(last['cur']), last['cur'] / lt * 100))
     print('  累计晶石  %s' % fmt(sum(r.get('stones') or 0 for r in recs)))
+    print('  当前赛季  %s %s' % (current_season_id(data),
+          SEASON_NAMES.get(current_season_id(data), '')))
+    for x in read_season_list(data):
+        print('    - %s %-6s %-8s %4d 条  %s' % (
+            x['id'], x['name'], x['status'], x['records'],
+            (x['start'] + (' ~ ' + x['end'] if x['end'] else ' ~ 至今')) if x['start'] else ''))
 
 
 # ---------------- 线上校验 ----------------
