@@ -377,10 +377,10 @@
 /* ============ 数据区：追加记录只改这里 ============ */
 /* ---- 各等级升级总经验：升级时在 LEVEL_TOTALS 里加一行 ----
    百分比一律按「记录自身等级」的总经验算（ltOf），跨级后历史记录口径不变 */
-const LEVEL_TOTALS = { 73: 738781700, 86: 1999268000, 87: 2125066400, 88: 2260637300, 89: 2396208200, 90: 2697170100, 91: 299813200 };
-const LEVEL_TOTAL  = LEVEL_TOTALS[73];   /* 当前等级（S2=73）升级总经验 */
+const LEVEL_TOTALS = { 73: 738781700, 74: 816002600, 75: 893223500, 76: 973379600, 86: 1999268000, 87: 2125066400, 88: 2260637300, 89: 2396208200, 90: 2697170100, 91: 299813200 };
+const LEVEL_TOTAL  = LEVEL_TOTALS[76];   /* 当前等级（S2 最新=76）升级总经验 */
 const ltOf = r => LEVEL_TOTALS[r.level] || LEVEL_TOTAL;
-const UPDATED_AT  = '2026-12-13 17:09';
+const UPDATED_AT  = '2026-12-14 03:02';
 let DISPLAY_UPDATED = UPDATED_AT;   /* 当前查看赛季的更新时间（归档时显示归档保存时间） */
 
 /* dt 为统计时刻，精确到分秒；
@@ -402,6 +402,71 @@ const XP_SEED = [
     map:'哀嚎峡谷', tier:'T7', mobLv:72, mobQty:0,
     pot50:false, pot20:false, stones:620, stonesBound:265,
     prev:169108180, cur:287304284, note:'虚无异界地图(单人)；怪物等级72；晶石结算885=绑定265+未绑定620' },
+
+  { dt:'2026-12-13 20:25:16', role:'陌尘', level:73,
+    map:'监牢1层', tier:'T7', mobLv:72, mobQty:0,
+    pot50:false, pot20:false, stones:609, stonesBound:262,
+    prev:287304284, cur:345712124, note:'虚无异界地图(单人)；怪物等级72' },
+
+  { dt:'2026-12-13 20:39:48', role:'陌尘', level:73,
+    map:'失落之城2层', tier:'T7', mobLv:72, mobQty:0,
+    pot50:false, pot20:false, stones:1225, stonesBound:525,
+    prev:345712124, cur:464875164, note:'燃烧；虚无异界地图(单人)；怪物等级72' },
+
+  { dt:'2026-12-13 22:48:59', role:'陌尘', level:73,
+    map:'地下墓穴2层', tier:'T8', mobLv:74, mobQty:0,
+    pot50:false, pot20:false, stones:719, stonesBound:179,
+    prev:464875164, cur:538313542, note:'虚无异界地图(单人)；怪物等级74' },
+
+  { dt:'2026-12-13 23:06:18', role:'陌尘', level:73,
+    map:'血腥荒野', tier:'T8', mobLv:74, mobQty:0,
+    pot50:false, pot20:false, stones:1450, stonesBound:364,
+    prev:538313542, cur:700634870, note:'燃烧；虚无异界地图(单人)；怪物等级74' },
+
+  { dt:'2026-12-13 23:35:21', role:'陌尘', level:74,
+    map:'失落之城2层', tier:'T8', mobLv:74, mobQty:0,
+    pot50:false, pot20:false, stones:681, stonesBound:171,
+    prev:700634870, cur:51838814, note:'【升74级】补满73级 38,146,830 + 结转74级 51,838,814 = 89,985,644；虚无异界地图(单人)；怪物等级74', gained:89985644 },
+
+  { dt:'2026-12-14 00:58:03', role:'陌尘', level:74,
+    map:'哀嚎峡谷', tier:'T9', mobLv:76, mobQty:0,
+    pot50:false, pot20:false, stones:2655, stonesBound:295,
+    prev:51838814, cur:713075636, note:'降临；虚无异界地图(单人)；怪物等级76；高倍率副本' },
+
+  { dt:'2026-12-14 01:16:53', role:'陌尘', level:75,
+    map:'血腥荒野', tier:'T8', mobLv:74, mobQty:0,
+    pot50:false, pot20:false, stones:1414, stonesBound:355,
+    prev:713075636, cur:62231047, note:'【升75级】补满74级 102,926,964 + 结转75级 62,231,047 = 165,158,011；燃烧；虚无异界地图(单人)；怪物等级74', gained:165158011 },
+
+  { dt:'2026-12-14 01:31:35', role:'陌尘', level:75,
+    map:'破灭堡垒', tier:'T8', mobLv:74, mobQty:0,
+    pot50:false, pot20:false, stones:747, stonesBound:187,
+    prev:62231047, cur:155998921, note:'虚无异界地图(单人)；怪物等级74' },
+
+  { dt:'2026-12-14 01:51:55', role:'陌尘', level:75,
+    map:'血湖', tier:'T8', mobLv:74, mobQty:0,
+    pot50:false, pot20:false, stones:1375, stonesBound:342,
+    prev:155998921, cur:310282989, note:'燃烧；虚无异界地图(单人)；怪物等级74' },
+
+  { dt:'2026-12-14 02:05:18', role:'陌尘', level:75,
+    map:'贫民窟', tier:'T9', mobLv:76, mobQty:0,
+    pot50:false, pot20:false, stones:884, stonesBound:97,
+    prev:310282989, cur:382031950, note:'虚无异界地图(单人)；怪物等级76' },
+
+  { dt:'2026-12-14 02:24:41', role:'陌尘', level:75,
+    map:'破灭堡垒', tier:'T7', mobLv:72, mobQty:0,
+    pot50:false, pot20:false, stones:1219, stonesBound:523,
+    prev:382031950, cur:554079630, note:'燃烧；虚无异界地图(单人)；怪物等级72' },
+
+  { dt:'2026-12-14 02:36:38', role:'陌尘', level:75,
+    map:'破灭堡垒', tier:'T7', mobLv:72, mobQty:0,
+    pot50:false, pot20:false, stones:611, stonesBound:264,
+    prev:554079630, cur:628090510, note:'虚无异界地图(单人)；怪物等级72' },
+
+  { dt:'2026-12-14 03:02:38', role:'陌尘', level:76,
+    map:'哀嚎峡谷', tier:'T7', mobLv:72, mobQty:0,
+    pot50:false, pot20:false, stones:1909, stonesBound:824,
+    prev:628090510, cur:17575645, note:'【升76级】补满75级 265,132,990 + 结转76级 17,575,645 = 282,708,635；降临；虚无异界地图(单人)；怪物等级72', gained:282708635 },
 ];
 
 /* 运行时数据源：初始为种子数据，cloudInit()拉到云端后会被整体替换。
@@ -576,7 +641,7 @@ document.getElementById('chip-updated').textContent =
 let cards = [
   { k:'当前等级',   v:'Lv.' + LAST.level, cls:'' },
   { k:'当前经验值', v:fmt(LAST.cur),      cls:'acc' },
-  { k:'等级总经验', v:fmt(LEVEL_TOTAL),   cls:'' },
+  { k:'等级总经验', v:fmt(ltOf(LAST)),    cls:'' },
   { k:'等级累计进度', v:pct(LAST.cumPct), cls:'gold', bar:LAST.cumPct },
   { k:'累计获得经验', v:fmt(TOTAL_GAIN),  cls:'ok' },   /* 含失败扣减，可能小于理论与 */
   { k:'累计晶石掉落', v:fmt(TOTAL_STONE), cls:'pur' },
