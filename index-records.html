@@ -107,7 +107,7 @@
     border-bottom:1px solid #ffffff12;margin-bottom:6px;
   }
   .season-menu .season-item{
-    display:grid;grid-template-columns:44px 1fr auto;grid-auto-rows:auto;
+    display:grid;grid-template-columns:80px 1fr auto;grid-auto-rows:auto;
     align-items:center;gap:2px 8px;width:100%;text-align:left;cursor:pointer;
     padding:8px 9px;margin-bottom:4px;border:1px solid #ffffff14;border-radius:7px;
     background:#0c1120;color:#dbe4f0;font-family:inherit;font-size:12px;
@@ -116,7 +116,8 @@
   .season-menu .season-item.active{border-color:#f0c674aa;background:#f0c67412}
   .season-menu .season-item.current{border-left:3px solid #3fb950}
   .season-menu .season-item.future{opacity:.42;cursor:not-allowed}
-  .season-menu .sname{font-size:14px;font-weight:800;color:#f0c674;grid-row:1/3}
+  .season-menu .sname{font-size:13px;font-weight:800;color:#f0c674;grid-row:1/3;line-height:1.25}
+  .season-menu .sname small{display:block;font-size:10px;font-weight:600;color:#8b97a8}
   .season-menu .sdate{font-variant-numeric:tabular-nums;color:#c9d4e4;font-size:11.5px}
   .season-menu .stag{font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;white-space:nowrap}
   .season-menu .stag.cur{color:#8fe3b4;background:#3fb95022}
@@ -1572,10 +1573,10 @@
          改版后浏览器可能还显示旧样式。这个小徽标直接印在页面右上角，
          一眼就能确认当前浏览器加载的是哪一版 —— 不必再靠刷新碰运气。
          改动样式时同步更新这里的版本号。 -->
-    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v14.4</span>
+    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v14.5</span>
     <button class="season" id="seasonBtn" type="button"
             title="点击选择赛季：显示各赛季起始时间，点击切换（当前赛季可写，历史归档只读）">
-      <span id="seasonStamp">S2</span><span class="caret">▾</span>
+      <span id="seasonStamp">纷争赛季 · S2</span><span class="caret">▾</span>
     </button>
     <button class="chip commitall" id="btnCommitAll" type="button"
             title="一次性记录所有卡片里填写了数值的内容">
@@ -1884,16 +1885,17 @@ function currentSeasonStart(){
 /* 从云端数据抽赛季表；老数据没有 seasonList 时用内置默认（S1 归档 + S2 当前 + S3/S4 待定） */
 function readSeasonList(d){
   const def = [
-    { id:'S1', start:'2026-11-10', end:'2026-12-03', status:'archived', records:311, accounts:24,
+    { id:'S1', name:'降临赛季', start:'2026-11-10', end:'2026-12-03', status:'archived', records:311, accounts:24,
       note:'S1 完整历史（311 条记录 / 21 份快照）' },
-    { id:'S2', start:'2026-12-04', end:'', status:'current', note:'当前赛季，从 0 统计' },
-    { id:'S3', start:'', end:'', status:'future', note:'尚未开始' },
-    { id:'S4', start:'', end:'', status:'future', note:'尚未开始' }
+    { id:'S2', name:'纷争赛季', start:'2026-12-04', end:'', status:'current', note:'当前赛季，从 0 统计' },
+    { id:'S3', name:'第三赛季', start:'', end:'', status:'future', note:'尚未开始' },
+    { id:'S4', name:'第四赛季', start:'', end:'', status:'future', note:'尚未开始' }
   ];
   let list = (d && Array.isArray(d.seasonList) && d.seasonList.length) ? d.seasonList : def;
   list = list.map(function(s){
     return {
-      id:String(s.id||''), start:String(s.start||''), end:String(s.end||''),
+      id:String(s.id||''), name:String(s.name || SEASON_NAMES[s.id] || s.id),
+      start:String(s.start||''), end:String(s.end||''),
       status: (s.status==='current'||s.status==='archived'||s.status==='future') ? s.status : 'future',
       records: Number(s.records)||0, accounts: Number(s.accounts)||0, note:String(s.note||'')
     };
@@ -7210,6 +7212,11 @@ function restoreLive(s){
   bumpDataVer();
 }
 
+const SEASON_NAMES = { S1:'降临赛季', S2:'纷争赛季', S3:'第三赛季', S4:'第四赛季' };
+function seasonName(s){
+  if(!s) return '';
+  return (s.name || SEASON_NAMES[s.id] || s.id);
+}
 function seasonById(id){
   return SEASON_LIST.filter(function(s){ return s.id === id; })[0] || null;
 }
@@ -7233,7 +7240,7 @@ function setSeasonView(target, silent){
     if(LIVE_SEASON) restoreLive(LIVE_SEASON);
     LIVE_SEASON = null;
     document.body.classList.remove('view-s1');
-    const st = document.getElementById('seasonStamp'); if(st) st.textContent = CURRENT_SEASON;
+    const st = document.getElementById('seasonStamp'); if(st) st.textContent = seasonName(seasonById(CURRENT_SEASON)) + ' · ' + CURRENT_SEASON;
     cloudUI('ok', '已同步');
     if(!silent) toast('已切回 ' + CURRENT_SEASON + ' 当前赛季');
   }else{
@@ -7250,7 +7257,7 @@ function setSeasonView(target, silent){
     adopt(deepClone(arch));
     CURRENT_SEASON = cur;                    /* 只读判断依赖它，不能被归档数据改写 */
     document.body.classList.add('view-s1');
-    const st = document.getElementById('seasonStamp'); if(st) st.textContent = target;
+    const st = document.getElementById('seasonStamp'); if(st) st.textContent = seasonName(meta) + ' · ' + target;
     cloudUI('ok', target + ' 只读');
     if(!silent) toast('已切到 ' + target + ' 归档（只读）· ' + ACCOUNTS.length + ' 个角色 / '
       + ACCOUNTS.reduce(function(n,c){return n+(c.records||[]).length;},0) + ' 条记录');
@@ -7289,7 +7296,7 @@ function renderSeasonMenu(){
       ? '<span class="scnt">' + (s.records||0) + ' 条 / ' + (s.accounts||0) + ' 号</span>' : '';
     return '<button type="button" class="' + cls + '" data-season="' + esc(s.id) + '"'
          + (s.status==='future' ? ' disabled' : '') + '>'
-         + '<span class="sname">' + esc(s.id) + '</span>'
+         + '<span class="sname">' + esc(seasonName(s)) + '<small>' + esc(s.id) + '</small></span>'
          + '<span class="sdate">' + esc(fmtRange(s)) + '</span>'
          + tag + cnt + '</button>';
   }).join('');
