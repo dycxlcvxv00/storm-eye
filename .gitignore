@@ -14,6 +14,8 @@ Thumbs.db
 
 # 本地临时
 *.local
+_shot_prep/
+_shots_tmp/
 
 # Python 缓存 —— 绝不提交
 __pycache__/
