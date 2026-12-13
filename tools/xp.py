@@ -40,7 +40,7 @@ XLSX      = os.path.join(WORKSPACE, '经验值记录表.xlsx')
 URL       = 'https://dycxlcvxv00.github.io/baozhan-game/index-xp.html'
 
 # 各等级升级总经验（升级时新增一行；与 index-xp.html 的 LEVEL_TOTALS 保持一致）
-LT_MAP = {86: 1999268000, 87: 2125066400, 88: 2260637300, 89: 2396208200, 90: 2697170100}
+LT_MAP = {73: 738781700, 86: 1999268000, 87: 2125066400, 88: 2260637300, 89: 2396208200, 90: 2697170100}
 
 # GitHub Pages 的 CDN 节点 IP，--resolve 绕过 DNS 缓存拿到最新内容
 IPS = ['185.199.108.153', '185.199.109.153', '185.199.110.153']
@@ -90,16 +90,24 @@ def cloud_pull():
     """拉云端数据 -> (data_dict, sha)。文件不存在返回 (None, '')。"""
     tok = get_token()
     h = {'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json'}
-    try:
-        j = json.load(urllib.request.urlopen(
-            urllib.request.Request(DATA_API + '?t=%d' % int(time.time() * 1000),
-                                   headers=h), timeout=30))
-    except urllib.error.HTTPError as e:
-        if e.code == 404:
-            return None, ''
-        sys.exit('[ERROR] 拉取云端失败：%s %s' % (e.code, e.read().decode('utf-8', 'ignore')[:200]))
-    data = json.loads(base64.b64decode(j['content']).decode('utf-8'))
-    return data, j['sha']
+    last_err = None
+    for attempt in range(3):
+        try:
+            resp = urllib.request.urlopen(
+                urllib.request.Request(DATA_API + '?t=%d' % int(time.time() * 1000),
+                                       headers=h), timeout=60)
+            raw = resp.read()          # 一次性读，避免大文件流式 IncompleteRead
+            j = json.loads(raw)
+            data = json.loads(base64.b64decode(j['content']).decode('utf-8'))
+            return data, j['sha']
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return None, ''
+            sys.exit('[ERROR] 拉取云端失败：%s %s' % (e.code, e.read().decode('utf-8', 'ignore')[:200]))
+        except Exception as e:
+            last_err = e
+            time.sleep(1)
+    sys.exit('[ERROR] 拉取云端重试3次仍失败：%r' % (last_err,))
 
 
 def cloud_push(data, sha, msg):
@@ -161,7 +169,7 @@ def cloud_save(records, msg):
         '%03dZ' % (datetime.now(timezone.utc).microsecond // 1000)
     data['updatedBy'] = 'xp.py'
     data['count'] = len(records)
-    data['totalStones'] = sum(r.get('stones') or 0 for r in records)
+    data['totalStones'] = sum((r.get('stones') or 0) + (r.get('stonesBound') or 0) for r in records)
     if records:
         data['role'] = records[-1].get('role', '')
         data['level'] = records[-1].get('level', 0)
@@ -264,18 +272,24 @@ def cmd_add(a):
        页面录入和我在这里录入走的是同一份数据、同一套接口，
        所以两边任意一侧修改都不会互相覆盖。"""
     recs, sha, from_cloud = cloud_records()
-    if not recs:
-        sys.exit('[ERROR] 没有既有记录，无法推断 prev')
-    last = recs[-1]
-    prev = last['cur']
+    if getattr(a, 'first', False):
+        # 赛季首条：丢弃 HTML 种子里的 S1 记录，prev 从 0 起算（S2 与 S1 无关）
+        recs = []
+        prev = 0
+        last = {}
+    else:
+        if not recs:
+            sys.exit('[ERROR] 没有既有记录，无法推断 prev（赛季首条请加 --first）')
+        last = recs[-1]
+        prev = last['cur']
 
-    if a.cur <= prev and not a.force:
+    if not getattr(a, 'first', False) and a.cur <= prev and not a.force:
         sys.exit('[ERROR] 当前经验值 %s 不大于上一条 %s，若确需强制写入请加 --force'
                  % (fmt(a.cur), fmt(prev)))
 
     dt    = a.time or datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     role  = a.role or last.get('role', '陌尘')
-    level = a.level or last.get('level', 86)
+    level = a.level or last.get('level', 73)
     # 本图获得经验：默认 cur−prev；升级跨级时坐标系切换，用 --gained 显式指定
     gained_val = a.gained if a.gained is not None else (a.cur - prev)
 
@@ -288,7 +302,8 @@ def cmd_add(a):
            'mobLv': int(a.mob_lv) if a.mob_lv is not None else None,
            'mobQty': a.qty,
            'pot50': bool(a.pot50), 'pot20': bool(a.pot20),
-           'stones': a.stones,
+           'stones': a.stones,                      # 灵魂晶石（未绑定）
+           'stonesBound': a.stones_bound,           # 绑定晶石（v15.1）
            'prev': int(prev), 'cur': int(a.cur),
            'note': a.note or ''}
     if affixes:
@@ -304,10 +319,11 @@ def cmd_add(a):
     total = level_total(read_html())
     gtxt = ('+' + fmt(gained_val)) if gained_val >= 0 else ('−' + fmt(abs(gained_val)))
     lt_of_add = LT_MAP.get(level, total)
-    print('[OK] 已追加 #%d  %s  %s %s  怪物%s级 +%s%%  晶石%s' %
+    print('[OK] 已追加 #%d  %s  %s %s  怪物%s级 +%s%%  未绑定晶石%s 绑定晶石%s' %
           (len(recs), dt, rec['tier'], rec['map'], rec['mobLv'],
            rec['mobQty'] if rec['mobQty'] is not None else 0,
-           rec['stones'] if rec['stones'] is not None else 0))
+           rec['stones'] if rec['stones'] is not None else 0,
+           rec['stonesBound'] if rec['stonesBound'] is not None else 0))
     print('     上次 %s → 当前 %s  获得 %s (%.4f%%)  进度 %.4f%%'
           % (fmt(prev), fmt(rec['cur']), gtxt,
              gained_val / lt_of_add * 100, rec['cur'] / lt_of_add * 100))
@@ -339,8 +355,8 @@ def cmd_edit(a):
     before = dict(rec)
 
     fields = {'map': 'map', 'tier': 'tier', 'mob-lv': 'mobLv', 'qty': 'mobQty',
-              'stones': 'stones', 'cur': 'cur', 'note': 'note', 'level': 'level',
-              'time': 'dt', 'role': 'role'}
+              'stones': 'stones', 'stones-bound': 'stonesBound', 'cur': 'cur',
+              'note': 'note', 'level': 'level', 'time': 'dt', 'role': 'role'}
     for opt, key in fields.items():
         v = getattr(a, opt.replace('-', '_'), None)
         if v is not None:
@@ -417,7 +433,7 @@ def cmd_sync(a):
         lines.append(
             "\n  { dt:'%s', role:'%s', level:%d,\n"
             "    map:'%s', tier:'%s', mobLv:%s, mobQty:%s,\n"
-            "    pot50:%s, pot20:%s, stones:%s,\n"
+            "    pot50:%s, pot20:%s, stones:%s, stonesBound:%s,\n"
             "    prev:%d, cur:%d, note:'%s'%s%s },"
             % (r['dt'], r.get('role', ''), int(r.get('level', 0)),
                str(r.get('map', '')).replace("'", "\\'"), str(r.get('tier', '')).replace("'", "\\'"),
@@ -426,6 +442,7 @@ def cmd_sync(a):
                'true' if r.get('pot50') else 'false',
                'true' if r.get('pot20') else 'false',
                'null' if r.get('stones') is None else int(r['stones']),
+               'null' if r.get('stonesBound') is None else int(r['stonesBound']),
                int(r['prev']), int(r['cur']), str(r.get('note', '')).replace("'", "\\'"),
                aff_sql, gained_sql))
     arr = '\n'.join(lines).lstrip('\n')
@@ -460,7 +477,9 @@ def cmd_status(a):
     print('  末条      %s  %s %s  cur=%s  进度 %.4f%%'
           % (last.get('dt'), last.get('tier'), last.get('map'),
              fmt(last['cur']), last['cur'] / lt * 100))
-    print('  累计晶石  %s' % fmt(sum(r.get('stones') or 0 for r in recs)))
+    print('  累计晶石  未绑定%s / 绑定%s' % (
+        fmt(sum(r.get('stones') or 0 for r in recs)),
+        fmt(sum(r.get('stonesBound') or 0 for r in recs))))
     print('  当前赛季  %s %s' % (current_season_id(data),
           SEASON_NAMES.get(current_season_id(data), '')))
     for x in read_season_list(data):
@@ -624,7 +643,7 @@ def cmd_excel(a):
     ws = wb.active
     ws.title = '经验记录'
     headers = ['序号', '日期时间', '角色', '角色等级', '地图名称', '地图阶级', '地图怪物等级',
-               '怪物数量%', '经验药水50%', '经验药水20%', '晶石掉落',
+               '怪物数量%', '经验药水50%', '经验药水20%', '晶石掉落(未绑定)', '绑定晶石',
                '上次经验值', '当前经验值', '本图获得经验值',
                '本图获得经验占当前等级%', '当前等级总经验', '当前等级累计进度%', '备注']
     hf = PatternFill('solid', fgColor='4F6228')
@@ -647,6 +666,7 @@ def cmd_excel(a):
                    '✓' if r.get('pot50') else '—',
                    '✓' if r.get('pot20') else '—',
                    r['stones'] if r.get('stones') is not None else '—',
+                   r.get('stonesBound') if r.get('stonesBound') is not None else '—',
                    r['prev'], r['cur'], gained,
                    gained / lt, lt, r['cur'] / lt, r.get('note', '')])
         for c in range(1, len(headers) + 1):
@@ -663,7 +683,7 @@ def cmd_excel(a):
             for c in range(1, len(headers) + 1):
                 ws.cell(row=i, column=c).fill = PatternFill('solid', fgColor='EBF1DE')
 
-    for idx, w in enumerate([6, 20, 8, 9, 15, 9, 13, 11, 12, 12, 10, 16, 16, 16, 15, 16, 15, 12], start=1):
+    for idx, w in enumerate([6, 20, 8, 9, 15, 9, 13, 11, 12, 12, 13, 10, 16, 16, 16, 15, 16, 15, 12], start=1):
         ws.column_dimensions[get_column_letter(idx)].width = w
     ws.freeze_panes = 'A2'
     ws.row_dimensions[1].height = 30
@@ -705,7 +725,8 @@ def main():
     p.add_argument('--tier', required=True, help='如 T14')
     p.add_argument('--mob-lv', required=True, type=int)
     p.add_argument('--qty', type=int, default=None, help='怪物数量%%（如 15），无则留空')
-    p.add_argument('--stones', type=int, default=None)
+    p.add_argument('--stones', type=int, default=None, help='灵魂晶石（未绑定）')
+    p.add_argument('--stones-bound', type=int, default=None, help='绑定晶石（v15.1 新增）')
     p.add_argument('--cur', required=True, type=int, help='当前经验值')
     p.add_argument('--time', default=None, help='统计时刻，默认取当前时间')
     p.add_argument('--role', default=None)
@@ -717,6 +738,8 @@ def main():
                    help='地图词缀，可重复传：--affix "怪物数量增加 25%" --affix "掉落地图数量 +100%%"')
     p.add_argument('--affixes', default=None, help='词缀，多个用 | 分隔')
     p.add_argument('--force', action='store_true')
+    p.add_argument('--first', action='store_true',
+                   help='赛季首条：忽略HTML种子，prev从0起算（S2新赛季用）')
     p.add_argument('--gained', type=int, default=None,
                    help='显式指定本图获得经验（升级跨级时用：补满旧级 + 结转新级之和）')
     p.add_argument('--no-publish', action='store_true', help='只写本地，不提交发布')
@@ -737,7 +760,8 @@ def main():
     p.add_argument('index', type=int, help='记录序号，从 1 开始')
     p.add_argument('--map'); p.add_argument('--tier')
     p.add_argument('--mob-lv', type=int); p.add_argument('--qty', type=int)
-    p.add_argument('--stones', type=int); p.add_argument('--cur', type=int)
+    p.add_argument('--stones', type=int); p.add_argument('--stones-bound', type=int)
+    p.add_argument('--cur', type=int)
     p.add_argument('--note'); p.add_argument('--level', type=int)
     p.add_argument('--time'); p.add_argument('--role')
     p.add_argument('--gained', type=int)
