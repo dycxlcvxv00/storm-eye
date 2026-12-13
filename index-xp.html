@@ -227,6 +227,58 @@
   .chip.cloud.err::before{color:#ff6b6b}
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
   .chip.cloud{cursor:pointer}
+
+  /* ---------- 赛季切换（S1 降临赛季 / S2 纷争赛季） ---------- */
+  #topbar .season{
+    height:30px;padding:0 11px;border-radius:8px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:6px;
+    font:inherit;font-size:12.5px;font-weight:800;color:#f0c674;
+    background:rgba(240,198,116,.10);border:1px solid rgba(240,198,116,.42);white-space:nowrap;
+  }
+  #topbar .season:hover{background:rgba(240,198,116,.18)}
+  #topbar .season .caret{font-size:10px;opacity:.8}
+  body.view-archive #topbar .season{color:#c9a8ff;background:rgba(201,168,255,.12);border-color:rgba(201,168,255,.55)}
+  .season-menu{
+    display:none;position:fixed;top:52px;left:22px;z-index:300;
+    min-width:340px;max-width:min(92vw,460px);padding:8px;
+    background:#12172a;border:1px solid #f0c67455;border-radius:10px;
+    box-shadow:0 12px 40px #000a,0 0 0 1px #0006;
+  }
+  .season-menu.open{display:block}
+  .season-menu::before{
+    content:'选择赛季 · 点击切换';display:block;padding:2px 8px 8px;
+    font-size:11px;color:#f0c674;font-weight:700;letter-spacing:.3px;
+    border-bottom:1px solid #ffffff12;margin-bottom:6px;
+  }
+  .season-menu .season-item{
+    display:grid;grid-template-columns:88px 1fr auto;grid-auto-rows:auto;
+    align-items:center;gap:2px 8px;width:100%;text-align:left;cursor:pointer;
+    padding:8px 9px;margin-bottom:4px;border:1px solid #ffffff14;border-radius:7px;
+    background:#0c1120;color:#dbe4f0;font-family:inherit;font-size:12px;
+  }
+  .season-menu .season-item:hover:not(:disabled){background:#1a2340;border-color:#f0c67466}
+  .season-menu .season-item.active{border-color:#f0c674aa;background:#f0c67412}
+  .season-menu .season-item.current{border-left:3px solid #3fb950}
+  .season-menu .season-item.future{opacity:.42;cursor:not-allowed}
+  .season-menu .sname{font-size:13px;font-weight:800;color:#f0c674;grid-row:1/3;line-height:1.3}
+  .season-menu .sname small{display:block;font-size:10px;font-weight:600;color:#8b97a8}
+  .season-menu .sdate{font-variant-numeric:tabular-nums;color:#c9d4e4;font-size:11.5px}
+  .season-menu .stag{font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;white-space:nowrap}
+  .season-menu .stag.cur{color:#8fe3b4;background:#3fb95022}
+  .season-menu .stag.arc{color:#c9a8ff;background:#c9a8ff22}
+  .season-menu .stag.fut{color:#8b97a8;background:#8b97a822}
+  .season-menu .scnt{grid-column:2/4;color:#8b97a8;font-size:10.5px}
+  #archiveBanner{
+    display:none;margin:8px 0 0;padding:8px 14px;border-radius:8px;
+    background:rgba(201,168,255,.10);border:1px solid rgba(201,168,255,.34);color:#d9c2ff;font-size:12.5px;
+  }
+  body.view-archive #archiveBanner{display:block}
+  #xpToast{
+    display:none;position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:400;
+    padding:9px 16px;border-radius:8px;background:#12172a;border:1px solid #f0c67466;
+    color:#f4e3bd;font-size:12.5px;box-shadow:0 8px 30px #000a;
+  }
+  #xpToast.on{display:block}
 </style>
 </head>
 <body>
@@ -234,6 +286,10 @@
 
   <div id="topbar" class="panel">
     <span class="brand">打图经验台账</span>
+    <button class="season" id="seasonBtn" type="button" title="切换赛季">
+      <span id="seasonStamp">纷争赛季 · S2</span><span class="caret">▾</span>
+    </button>
+    <span class="chip" id="xpVer" title="页面版本">赛季版 v15.0</span>
     <span class="sep"></span>
     <span class="chip on" id="chip-role">—</span>
     <span class="chip" id="chip-maps">—</span>
@@ -241,6 +297,10 @@
     <span class="sep"></span>
     <span class="chip cloud off" id="xpCloud" title="云端状态：点击可重试同步或设置令牌">云端<span id="xpCloudTxt">本地模式</span></span>
     </div>
+
+  <div id="seasonMenu" class="season-menu" role="menu" aria-hidden="true"></div>
+  <div id="archiveBanner"></div>
+  <div id="xpToast"></div>
 
   <div id="summary"></div>
 
@@ -311,6 +371,7 @@ const LEVEL_TOTALS = { 86: 1999268000, 87: 2125066400, 88: 2260637300, 89: 23962
 const LEVEL_TOTAL  = LEVEL_TOTALS[87];   /* 当前等级（87）升级总经验 */
 const ltOf = r => LEVEL_TOTALS[r.level] || LEVEL_TOTAL;
 const UPDATED_AT  = '2026-10-19 16:17';
+let DISPLAY_UPDATED = UPDATED_AT;   /* 当前查看赛季的更新时间（归档时显示归档保存时间） */
 
 /* dt 为统计时刻，精确到分秒；
    #1 为 86 级首张统计图按 0 起点计；前两条分秒为补记时刻 */
@@ -2885,6 +2946,49 @@ const XP_SEED = [
    renderAll() 每次都重新读取这个数组，所以换数据源只需换它 + 重跑渲染。 */
 let XP_RECORDS = XP_SEED.slice();
 
+/* ============ 赛季（S1 降临赛季 / S2 纷争赛季） ============
+   与晶石台账同构：SEASONS 存归档整份快照，主 records 只放当前赛季 S2。
+   XP_SEED 是赛季改造前的历史 441 条，已归档进 seasons.S1。 */
+let SEASONS = {};
+let SEASON_LIST = [];
+let CURRENT_SEASON = 'S2';
+let VIEW_SEASON = 'S2';
+let LIVE_RECORDS = null;
+let LIVE_UPDATED = null;
+const SEASON_NAMES = { S1:'降临赛季', S2:'纷争赛季', S3:'第三赛季', S4:'第四赛季' };
+function seasonName(s){ return (s && s.name) || SEASON_NAMES[s && s.id] || (s && s.id) || ''; }
+function seasonById(id){ return SEASON_LIST.filter(function(s){ return s.id === id; })[0] || null; }
+function seasonRange(s){
+  if(!s) return '';
+  const a = s.start || '待定', b = s.end || (s.status==='current' ? '至今' : '');
+  return b ? (a + ' ～ ' + b) : a;
+}
+function isLiveSeasonView(){ return VIEW_SEASON === CURRENT_SEASON; }
+function readSeasonList(d){
+  const def = [
+    { id:'S1', name:'降临赛季', start:'2026-11-10', end:'2026-12-03', status:'archived', records:441,
+      note:'历史 441 条（打图经验全量，含赛季前数据）' },
+    { id:'S2', name:'纷争赛季', start:'2026-12-04', end:'', status:'current', records:0,
+      note:'当前赛季，从新截图开始统计' },
+    { id:'S3', name:'第三赛季', start:'', end:'', status:'future', records:0, note:'尚未开始' },
+    { id:'S4', name:'第四赛季', start:'', end:'', status:'future', records:0, note:'尚未开始' }
+  ];
+  let list = (d && Array.isArray(d.seasonList) && d.seasonList.length) ? d.seasonList : def;
+  list = list.map(function(s){
+    const id = String(s.id || '');
+    return {
+      id:id, name:String(s.name || SEASON_NAMES[id] || id),
+      start:String(s.start || ''), end:String(s.end || ''),
+      status:(s.status==='current'||s.status==='archived'||s.status==='future') ? s.status : 'future',
+      records:Number(s.records) || 0, note:String(s.note || '')
+    };
+  });
+  SEASON_LIST = list;
+  const cur = list.filter(function(s){ return s.status === 'current'; })[0];
+  CURRENT_SEASON = cur ? cur.id : ((d && d.currentSeason) || 'S2');
+  return list;
+}
+
 /* ============ 以下为渲染逻辑，通常不用改 ============ */
 
 /* ---- T 级颜色体系 T1–T19，按强度分档 ----
@@ -2957,6 +3061,33 @@ function decorate(r){
    ROWS / TOTAL_STONE 等派生值；因函数内声明，不存在跨次调用的残留。 */
 function renderAll(){
 let ROWS = XP_RECORDS.map(decorate);
+
+/* 空赛季（如刚开启的 S2 还没有截图记录）：渲染干净的空状态，避免 LAST 为空崩溃。
+   赛季一经录入记录就会走下面的完整渲染分支。 */
+if(!ROWS.length){
+  window.__xpStats = { rows:ROWS, last:null, totalGain:0, avgGain:0, totalStone:0 };
+  const meta = seasonById(VIEW_SEASON) || {};
+  document.getElementById('chip-role').textContent = '—';
+  document.getElementById('chip-maps').textContent = '本季暂无记录';
+  document.getElementById('chip-updated').textContent = '更新于 ' + DISPLAY_UPDATED;
+  document.getElementById('summary').innerHTML =
+    '<div class="panel scard" style="grid-column:1/-1">' +
+    '<div class="k">' + esc(seasonName(meta)) + ' · ' + esc(VIEW_SEASON) + '</div>' +
+    '<div class="v" style="font-size:17px">本赛季还没有打图记录</div>' +
+    '<div class="s">' + esc(seasonRange(meta)) +
+    (meta.status === 'current'
+      ? ' · 把打完图的游戏截图发过来，即可统计并录入本赛季'
+      : ' · 该赛季暂无归档记录') + '</div></div>';
+  document.getElementById('days').innerHTML =
+    '<div class="panel" style="padding:28px 16px;text-align:center;color:var(--dim)">' +
+    '本赛季暂无每日记录 · 发截图后自动按结算日归档</div>';
+  document.getElementById('allSum').textContent = '0 张';
+  document.querySelector('#tbl tbody').innerHTML = '';
+  document.querySelector('#tbl tfoot').innerHTML =
+    '<tr><td colspan="16" style="text-align:center;color:var(--dim)">暂无记录</td></tr>';
+  return;
+}
+
 let LAST = ROWS[ROWS.length - 1];
 let TOTAL_GAIN = ROWS.reduce((s, r) => s + r.gained, 0);
 const AVG_GAIN   = Math.round(TOTAL_GAIN / ROWS.length);
@@ -2977,7 +3108,7 @@ document.getElementById('chip-role').textContent =
 document.getElementById('chip-maps').textContent =
   '已统计地图 ' + ROWS.length + ' 张';
 document.getElementById('chip-updated').textContent =
-  '更新于 ' + UPDATED_AT;
+  '更新于 ' + DISPLAY_UPDATED;
 
 /* 汇总卡片 */
 let cards = [
@@ -3269,7 +3400,7 @@ const CFG = {
     if(q) CFG.api = q.trim().replace(/\/+$/, '');
   }catch(e){}
 })();
-const DATA_V  = 1;
+const DATA_V  = 2;   /* v2: 赛季制（seasons / seasonList / currentSeason） */
 const LS_DATA = 'xp-ledger-cloud';
 const DEVICE  = (function(){
   let d = '';
@@ -3290,7 +3421,10 @@ function serialize(){
     level: (XP_RECORDS[XP_RECORDS.length-1]||{}).level || 0,
     count: XP_RECORDS.length,
     totalStones: (window.__xpStats && window.__xpStats.totalStone) || 0,
-    records: XP_RECORDS
+    records: XP_RECORDS,
+    seasons: deepClone(SEASONS),
+    seasonList: deepClone(SEASON_LIST),
+    currentSeason: CURRENT_SEASON
   };
 }
 
@@ -3391,6 +3525,7 @@ let pushTimer = null, pushPending = false, pushRetry = 0, retryTimer = null, pus
 const RETRY_DELAYS = [3000, 8000, 20000, 60000];
 
 function schedulePush(delay){
+  if(!isLiveSeasonView()) return;   /* 归档视图只读：不写本机缓存、不推云端 */
   if(!useWorker() && !CFG.token) return;
   pushPending = true;
   pushSeq++;
@@ -3399,6 +3534,7 @@ function schedulePush(delay){
   pushTimer = setTimeout(doPush, delay == null ? 1200 : delay);
 }
 async function doPush(){
+  if(!isLiveSeasonView()){ pushPending = false; return; }   /* 归档视图只读 */
   if(!pushPending) return;
   const mySeq = pushSeq;
   clearTimeout(pushTimer);
@@ -3447,29 +3583,39 @@ async function cloudInit(){
     if(pushPending || pushRetry){ pushRetry = 0; doPush(); return; }
     openCloudSetup();
   });
+  function adopt(d){
+    XP_RECORDS = Array.isArray(d.records) ? d.records : [];
+    readSeasonList(d);
+    SEASONS = (d.seasons && typeof d.seasons === 'object' && !Array.isArray(d.seasons)) ? d.seasons : {};
+    DISPLAY_UPDATED = fmtStamp(d.savedAt) || UPDATED_AT;
+    VIEW_SEASON = CURRENT_SEASON;
+    LIVE_RECORDS = null; LIVE_UPDATED = null;
+    updateSeasonUI();
+    renderAll();
+  }
   if(!useWorker() && !CFG.token){
     const c = loadCache();
-    if(c && Array.isArray(c.records) && c.records.length){ XP_RECORDS = c.records; renderAll(); }
+    if(c && Array.isArray(c.records)){ adopt(c); }
     cloudUI('off', '本地模式');
     return;
   }
   cloudUI('syncing', '连接中…');
   try{
     const { data } = await cloudPull();
-    if(data && Array.isArray(data.records) && data.records.length){
-      XP_RECORDS = data.records;
-      renderAll();
+    /* records 可以是空数组（S2 刚开季还没录）——只要结构合法就算已初始化，
+       绝不能因为空数组就把 441 条 S1 历史当成种子推回云端。 */
+    if(data && Array.isArray(data.records)){
+      adopt(data);
       writeCache(data);
       cloudUI('ok', '云端已连接');
     }else{
-      /* 云端还没有 → 把页面自带的种子数据推上去 */
       schedulePush(0);
       cloudUI('syncing', '初始化云端…');
     }
   }catch(e){
     const c = loadCache();
-    if(c && Array.isArray(c.records) && c.records.length){
-      XP_RECORDS = c.records; renderAll();
+    if(c && Array.isArray(c.records)){
+      adopt(c);
       cloudUI('err', '离线 · 用本地缓存');
     }else{
       cloudUI('err', '云端不可用');
@@ -3500,7 +3646,121 @@ function openCloudSetup(){
   }
 }
 
+/* ============ 赛季切换（当前 S2 可写 ⇄ S1 只读归档） ============ */
+function deepClone(o){ return JSON.parse(JSON.stringify(o)); }
+function fmtStamp(iso){
+  if(!iso) return '';
+  return String(iso).replace('T', ' ').slice(0, 16);
+}
+function toast(msg){
+  const t = document.getElementById('xpToast');
+  if(!t) return;
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(function(){ t.classList.remove('on'); }, 2600);
+}
+function updateSeasonUI(){
+  const btn = document.getElementById('seasonStamp');
+  if(btn){
+    const s = seasonById(VIEW_SEASON);
+    btn.textContent = (s ? seasonName(s) : VIEW_SEASON) + ' · ' + VIEW_SEASON;
+  }
+  document.body.classList.toggle('view-archive', VIEW_SEASON !== CURRENT_SEASON);
+  const bar = document.getElementById('archiveBanner');
+  if(bar){
+    if(isLiveSeasonView()){ bar.innerHTML = ''; }
+    else{
+      const s = seasonById(VIEW_SEASON) || {}, snap = SEASONS[VIEW_SEASON] || {};
+      const n = Array.isArray(snap.records) ? snap.records.length : (s.records || 0);
+      bar.innerHTML = '<strong>📦 正在查看「' + esc(seasonName(s)) + '（' + esc(VIEW_SEASON)
+        + '）」历史归档（只读）</strong> · ' + esc(seasonRange(s))
+        + '，共 <b>' + n + '</b> 条记录。点左上角赛季按钮切回 <b>'
+        + esc(seasonName(seasonById(CURRENT_SEASON))) + '</b> 查看当前赛季。';
+    }
+  }
+  renderSeasonMenu();
+}
+function setSeasonView(target, silent){
+  if(target === VIEW_SEASON) return true;
+  const meta = seasonById(target);
+  if(!meta){ if(!silent) toast('未知赛季 ' + target); return false; }
+  if(meta.status === 'future'){ if(!silent) toast(target + ' 尚未开始'); return false; }
+  if(target === CURRENT_SEASON){
+    if(LIVE_RECORDS){
+      XP_RECORDS = LIVE_RECORDS;
+      DISPLAY_UPDATED = LIVE_UPDATED || UPDATED_AT;
+    }
+    LIVE_RECORDS = null; LIVE_UPDATED = null;
+    VIEW_SEASON = CURRENT_SEASON;
+    if(!silent) toast('已切回 ' + seasonName(meta));
+  }else{
+    const snap = SEASONS[target];
+    if(!snap || !Array.isArray(snap.records)){
+      if(!silent) toast('本机没有 ' + target + ' 归档数据（seasons.' + target + '）');
+      return false;
+    }
+    if(!LIVE_RECORDS){ LIVE_RECORDS = deepClone(XP_RECORDS); LIVE_UPDATED = DISPLAY_UPDATED; }
+    VIEW_SEASON = target;
+    XP_RECORDS = deepClone(snap.records);
+    DISPLAY_UPDATED = fmtStamp(snap.savedAt || snap.updatedAt) || DISPLAY_UPDATED;
+    if(!silent) toast('已切到 ' + seasonName(meta) + '（' + target + '）归档 · '
+      + XP_RECORDS.length + ' 条，只读');
+  }
+  updateSeasonUI();
+  closeSeasonMenu();
+  renderAll();
+  return true;
+}
+function renderSeasonMenu(){
+  const box = document.getElementById('seasonMenu');
+  if(!box) return;
+  box.innerHTML = SEASON_LIST.map(function(s){
+    const isCur = s.id === CURRENT_SEASON, isView = s.id === VIEW_SEASON;
+    const cls = 'season-item' + (s.status==='future' ? ' future' : '')
+              + (isView ? ' active' : '') + (isCur ? ' current' : '');
+    const tag = s.status==='current' ? '<span class="stag cur">当前</span>'
+              : s.status==='archived' ? '<span class="stag arc">归档</span>'
+              : '<span class="stag fut">未开始</span>';
+    const cnt = s.status==='archived'
+      ? '<span class="scnt">' + (((SEASONS[s.id]||{}).records)||[]).length + ' 条 · ' + esc(s.note||'') + '</span>'
+      : '';
+    return '<button type="button" class="' + cls + '" data-season="' + esc(s.id) + '"'
+      + (s.status==='future' ? ' disabled' : '') + '>'
+      + '<span class="sname">' + esc(seasonName(s)) + '<small>' + esc(s.id) + '</small></span>'
+      + '<span class="sdate">' + esc(seasonRange(s)) + '</span>' + tag + cnt + '</button>';
+  }).join('');
+}
+function openSeasonMenu(){
+  renderSeasonMenu();
+  const b = document.getElementById('seasonMenu');
+  if(b){ b.classList.add('open'); b.setAttribute('aria-hidden','false'); }
+}
+function closeSeasonMenu(){
+  const b = document.getElementById('seasonMenu');
+  if(b){ b.classList.remove('open'); b.setAttribute('aria-hidden','true'); }
+}
+(function bindSeasonUI(){
+  const btn = document.getElementById('seasonBtn');
+  if(btn) btn.addEventListener('click', function(e){
+    e.stopPropagation();
+    const b = document.getElementById('seasonMenu');
+    if(b && b.classList.contains('open')) closeSeasonMenu(); else openSeasonMenu();
+  });
+  const menu = document.getElementById('seasonMenu');
+  if(menu) menu.addEventListener('click', function(e){
+    const it = e.target.closest('.season-item');
+    if(!it || it.disabled) return;
+    setSeasonView(it.getAttribute('data-season'));
+  });
+  document.addEventListener('click', function(e){
+    if(!e.target.closest('#seasonMenu') && !e.target.closest('#seasonBtn')) closeSeasonMenu();
+  });
+})();
+window.setSeasonView = setSeasonView;   /* 便于控制台/自动化验证 */
+
 /* 首次渲染 + 拉云端 */
+readSeasonList(null);
+updateSeasonUI();
 renderAll();
 cloudInit();
 
