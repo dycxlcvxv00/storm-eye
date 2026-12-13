@@ -59,14 +59,27 @@ def bright_yellow_ratio(im):
     return n / total * 100 if total else 0.0
 
 
+def settle_date(ts):
+    """结算日：8 点分割（0~8 点归前一天）。与手册 §3.1 一致。"""
+    dt = datetime.datetime.fromtimestamp(ts)
+    if dt.hour < 8:
+        dt -= datetime.timedelta(days=1)
+    return dt.date().isoformat()
+
+
 def collect_shots(day):
-    """收集指定日期的截图，返回 [(path, ctime, source)]，按时间排序。"""
+    """收集指定结算日(8点口径)的截图，返回 [(path, ctime, source)]，按时间排序。
+       同时扫描：实时源目录 + 归档目录下 day 与 day+1 两个自然日文件夹
+       （后者用于收纳归属 day 但自然日是次日的凌晨截图）。"""
     seen, out = set(), []
+    day_dt = datetime.date.fromisoformat(day)
+    next_day = (day_dt + datetime.timedelta(days=1)).isoformat()
     candidates = [
-        (PICTURES_SRC, None),                       # 实时源目录，按 ctime 过滤日期
-        (os.path.join(DESKTOP_ROOT, day), day),     # 归档目录
+        (PICTURES_SRC, None),                              # 实时源目录：按结算日过滤
+        (os.path.join(DESKTOP_ROOT, day), None),           # 归档目录当天
+        (os.path.join(DESKTOP_ROOT, next_day), None),      # 归档目录次日（凌晨归属当天）
     ]
-    for folder, fixed_day in candidates:
+    for folder, _ in candidates:
         if not os.path.isdir(folder):
             continue
         for name in os.listdir(folder):
@@ -74,16 +87,14 @@ def collect_shots(day):
                 continue
             p = os.path.join(folder, name)
             st = os.stat(p)
-            d = datetime.date.fromtimestamp(st.st_ctime).isoformat()
-            if fixed_day and d != day:
-                continue
-            if not fixed_day and d != day:
+            if settle_date(st.st_ctime) != day:            # 统一按结算日归期
                 continue
             key = (name, st.st_size)
             if key in seen:
                 continue
             seen.add(key)
-            out.append((p, st.st_ctime, 'archive' if fixed_day else 'live'))
+            src = 'archive' if os.path.abspath(folder) != os.path.abspath(PICTURES_SRC) else 'live'
+            out.append((p, st.st_ctime, src))
     out.sort(key=lambda x: x[1])
     return out
 
