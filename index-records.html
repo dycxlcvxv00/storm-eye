@@ -1573,7 +1573,7 @@
          改版后浏览器可能还显示旧样式。这个小徽标直接印在页面右上角，
          一眼就能确认当前浏览器加载的是哪一版 —— 不必再靠刷新碰运气。
          改动样式时同步更新这里的版本号。 -->
-    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v14.5</span>
+    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v14.6</span>
     <button class="season" id="seasonBtn" type="button"
             title="点击选择赛季：显示各赛季起始时间，点击切换（当前赛季可写，历史归档只读）">
       <span id="seasonStamp">纷争赛季 · S2</span><span class="caret">▾</span>
@@ -2584,8 +2584,18 @@ function laborRate(date){
 }
 function laborDaysOf(c){ return (c && Array.isArray(c.laborDays)) ? c.laborDays : []; }
 function laborOffOf(c){ return (c && Array.isArray(c.laborOff)) ? c.laborOff : []; }
+function hasRecordOnDate(c, date){
+  return !!(c && (c.records || []).some(function(r){ return settleDateOf(r) === date; }));
+}
 function laborOfDay(c, date){
   const rate = laborRate(date);
+  /* v14.6 用户口径：「代练」开关常亮（角色级 laborOn 持久化）。
+     点亮 = 该角色是代练卡，凡「有录入记录的日子」都计代练费；没记录的日子不计。
+     例外：laborOff 里的日期可单天取消（每日面板勾选框取消）。 */
+  if(c && c.laborOn){
+    if(laborOffOf(c).indexOf(date) >= 0) return 0;
+    return hasRecordOnDate(c, date) ? rate : 0;
+  }
   if(c && c.laborAll){ return laborOffOf(c).indexOf(date) >= 0 ? 0 : rate; }
   return laborDaysOf(c).indexOf(date) >= 0 ? rate : 0;
 }
@@ -3931,7 +3941,7 @@ function saveLocal(){
                  mapTier: (c.mapTier == null || c.mapTier === '') ? '' : String(c.mapTier),
                records:c.records || [], flags:c.flags || {},
                laborDays:c.laborDays || [],
-               laborAll:c.laborAll || false, laborOff:c.laborOff || [] };
+               laborAll:c.laborAll || false, laborOn:!!c.laborOn, laborOff:c.laborOff || [] };
       })
     }));
     stampChanged();
@@ -4023,7 +4033,7 @@ function loadLocal(){
       /* 人工费新口径：只存「用了代练」的日期（例外集合），其余天默认免单。
          老数据没有该字段 → 置 null，下面统一做一次性迁移。 */
       laborDays: Array.isArray(s.laborDays) ? s.laborDays.slice() : null,
-      laborAll: !!s.laborAll,
+      laborAll: !!s.laborAll, laborOn: !!s.laborOn,
       laborOff: Array.isArray(s.laborOff) ? s.laborOff.slice() : [],
       flags: (s.flags && typeof s.flags === 'object') ? s.flags : {}
     };
@@ -4121,7 +4131,7 @@ function serialize(){
                  mapTier: (c.mapTier == null || c.mapTier === '') ? '' : String(c.mapTier),
                records:c.records || [], flags:c.flags || {},
                laborDays:c.laborDays || [],
-               laborAll:c.laborAll || false, laborOff:c.laborOff || [] };
+               laborAll:c.laborAll || false, laborOn:!!c.laborOn, laborOff:c.laborOff || [] };
     })
   };
 }
@@ -4307,7 +4317,7 @@ function adopt(data){
                  bl:(Number(r.bl)||0) };
       }) : [],
       laborDays: Array.isArray(s.laborDays) ? s.laborDays.slice() : null,
-      laborAll: !!s.laborAll,
+      laborAll: !!s.laborAll, laborOn: !!s.laborOn,
       laborOff: Array.isArray(s.laborOff) ? s.laborOff.slice() : [],
       flags: (s.flags && typeof s.flags === 'object') ? s.flags : {}
     };
@@ -5485,11 +5495,12 @@ function cardHTML(c, i, disp, gc){
       + 'title="点击切换「' + f.label + '」状态（当前：' + (on ? '已开启' : '未开启') + '）">'
       + f.label + '</span>';
   }).join('');
-  /* 代练开关：点亮 = 今天计人工费（单价随结算日分档，见 laborRate，与每日面板代练勾选同一份数据） */
-  const dlon = laborOfDay(c, today()) > 0;
-  const dltitle = c.laborAll
-    ? '代练开关（默认代练）：点亮=今天计人工费 '+laborRate(today())+'；点击取消当天'
-    : '代练开关：点亮=今天计人工费 '+laborRate(today())+'；熄灭=自己打的免单';
+  /* 代练开关（v14.6）：常亮持久标记 laborOn。点亮=该角色为代练卡，凡有记录的日子都计代练费；
+     不会因跨天自动熄灭，点一次一直亮，直到再点一次手动取消。 */
+  const dlon = !!c.laborOn;
+  const dltitle = c.laborOn
+    ? '代练已开启（常亮）：有录入记录的日子计代练费 '+laborRate(today())+'；再点一次取消'
+    : '代练开关：点击点亮后常亮，有记录的日子计代练费 '+laborRate(today());
   const numInput = (f, ph) =>
     '<input class="input" type="number" inputmode="decimal" step="any" '
     + 'data-i="' + i + '" data-f="' + f + '" placeholder="' + ph + '" />';
@@ -5793,28 +5804,30 @@ function bindDayFold(container, defaultFold){
   });
 }
 
-/* 代练勾选：切换某角色某天是否计人工费（当天单价，见 laborRate）。
-   普通卡：默认不勾=自己打的免单，勾选=用了代练（laborDays 例外集合）。
-   代练卡（laborAll）：默认每天代练，取消勾选=该天免单（laborOff 例外集合）。 */
+/* 代练勾选（v14.6 常亮口径）：切换角色「代练常亮」+ 单天例外。
+   · 勾选本天 → 把该角色置为常亮（laborOn=true，今后有记录的日子都计代练费），并清除该天例外；
+   · 取消本天 → 若角色为常亮，把该天加进 laborOff（只取消这一天，不影响之后）；
+                 若角色非常亮，则从 laborDays 移除此天（旧口径兼容）。 */
 function toggleLabor(i, d, checked){
   const c = ACCOUNTS[i]; if(!c) return;
-  if(c.laborAll){
-    c.laborOff = c.laborOff || [];
-    const k = c.laborOff.indexOf(d);
-    if(checked && k >= 0) c.laborOff.splice(k, 1);
-    if(!checked && k < 0) c.laborOff.push(d);
+  if(checked){
+    c.laborOn = true;
+    c.laborOff = (c.laborOff || []).filter(function(x){ return x !== d; });
   } else {
-    c.laborDays = c.laborDays || [];
-    const k = c.laborDays.indexOf(d);
-    if(checked && k < 0) c.laborDays.push(d);
-    if(!checked && k >= 0) c.laborDays.splice(k, 1);
+    if(c.laborOn){
+      c.laborOff = c.laborOff || [];
+      if(c.laborOff.indexOf(d) < 0) c.laborOff.push(d);
+    } else {
+      c.laborDays = (c.laborDays || []).filter(function(x){ return x !== d; });
+    }
   }
   saveLocal();                 /* 落本地 + 推送云端 */
   renderDaily();               /* 重建每日面板：指标与勾选态跟随（折叠态由 localStorage 记忆保留） */
   refreshNumbers(i);           /* 卡片累计人工 + 顶部总支出联动 */
   refreshDetail(i);            /* 若明细正展开，立即重渲染反映人工费勾选 */
   const nm = c.name || '未命名';
-  toast(checked ? (nm + ' ' + shortDate(d) + '：记代练（' + laborRate(d) + '）') : (nm + ' ' + shortDate(d) + '：自己打的（免单）'));
+  toast(checked ? (nm + ' ' + shortDate(d) + '：代练常亮（有记录的日子计 ' + laborRate(d) + '）')
+                : (nm + ' ' + shortDate(d) + '：本天免单'));
 }
 
 function renderDaily(){
@@ -6789,29 +6802,21 @@ document.addEventListener('click', function(e){
   const wt = e.target.closest('[data-wealth]');
   if(wt){ openWealth(Number(wt.dataset.wealth)); return; }
 
-  /* 代练开关（卡面快捷入口）：与每日信息面板的代练勾选同一份数据 */
+  /* 代练开关（卡面快捷入口，v14.6 常亮）：切换角色级持久标记 laborOn。
+     点亮后一直亮、不跨天熄灭，直到再点一次手动取消。有录入记录的日子按开关计代练费。 */
   const dl = e.target.closest('[data-dltoday]');
   if(dl){
     const i = Number(dl.dataset.dltoday);
     const c = ACCOUNTS[i];
     if(!c) return;
-    const d = today();
-    let on;
-    if(c.laborAll){
-      c.laborOff = c.laborOff || [];
-      const k = c.laborOff.indexOf(d);
-      on = k >= 0;                      /* 在例外集=当前熄灭 → 点亮 */
-      if(on) c.laborOff.splice(k, 1); else c.laborOff.push(d);
-    } else {
-      c.laborDays = c.laborDays || [];
-      const k = c.laborDays.indexOf(d);
-      on = k < 0;                       /* 不在代练集=当前熄灭 → 点亮 */
-      if(on) c.laborDays.push(d); else c.laborDays.splice(k, 1);
-    }
+    const on = !c.laborOn;                 /* 切换常亮状态 */
+    c.laborOn = on;
+    if(on) c.laborOff = [];               /* 点亮时清掉旧的单天取消例外，避免「亮了却仍免单」 */
     dl.classList.toggle('on', on);
+    renderDaily();                        /* 每日面板勾选态同步 */
     refreshNumbers(i);
     saveLocal();
-    toast((c.name || c.account || '该角色') + (on ? '：记代练（' + laborRate(d) + '）' : '：自己打的（免单）'));
+    toast((c.name || c.account || '该角色') + (on ? '：代练常亮（有记录的日子计 ' + laborRate(today()) + '）' : '：代练关闭'));
     return;
   }
 
@@ -7134,7 +7139,7 @@ document.getElementById('fileInput').addEventListener('change', function(e){
                      bl:(Number(r.bl)||0) };
           }) : [],
           laborDays: Array.isArray(s.laborDays) ? s.laborDays.slice() : null,
-          laborAll: !!s.laborAll,
+          laborAll: !!s.laborAll, laborOn: !!s.laborOn,
           laborOff: Array.isArray(s.laborOff) ? s.laborOff.slice() : [],
           flags: (s.flags && typeof s.flags === 'object') ? s.flags : {}
         };
