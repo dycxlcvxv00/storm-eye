@@ -15,7 +15,8 @@
      字段说明：
        dt     统计时刻，精确到分秒
        mobQty 怪物数量加成%，null 显示 —
-       stones 晶石掉落数量，null 显示 —
+       stones      灵魂晶石（未绑定）数量，null 显示 —
+       stonesBound 绑定晶石数量（v15.1），null 显示 —
        note   备注默认留空
      ============================================================ -->
 <style>
@@ -182,6 +183,14 @@
     background:rgba(255,255,255,0.03);border-bottom:1px solid var(--line);
   }
   tbody tr:hover{background:rgba(47,230,208,0.05)}
+  /* 地图标签整行背景：降临=狂暴(紫)，燃烧=淡红。检测 map/note 文本关键词 */
+  tbody tr.row-berserk{background:rgba(155,92,255,0.16)}
+  tbody tr.row-berserk:hover{background:rgba(155,92,255,0.24)}
+  tbody tr.row-burn{background:rgba(255,92,92,0.13)}
+  tbody tr.row-burn:hover{background:rgba(255,92,92,0.21)}
+  .tag-legend{display:inline-block;padding:1px 8px;border-radius:8px;font-weight:700;font-size:12px}
+  .tag-legend.berserk{background:rgba(155,92,255,0.22);color:#d6b3ff}
+  .tag-legend.burn{background:rgba(255,92,92,0.18);color:#ffb3b3}
   td.map{text-align:left;font-weight:700}
   td.dt{font-size:12.5px;color:var(--dim)}
   .tier{display:inline-block;padding:1px 9px;border-radius:10px;font-size:11.5px;font-weight:800;letter-spacing:.5px}
@@ -289,7 +298,7 @@
     <button class="season" id="seasonBtn" type="button" title="切换赛季">
       <span id="seasonStamp">纷争赛季 · S2</span><span class="caret">▾</span>
     </button>
-    <span class="chip" id="xpVer" title="页面版本">赛季版 v15.1</span>
+    <span class="chip" id="xpVer" title="页面版本">赛季版 v15.0</span>
     <span class="sep"></span>
     <span class="chip on" id="chip-role">—</span>
     <span class="chip" id="chip-maps">—</span>
@@ -320,7 +329,7 @@
           <thead>
             <tr>
               <th>#</th><th>日期时间</th><th>地图名称</th><th>阶级</th><th>怪物等级</th>
-              <th>怪物数量%</th><th>药水50%</th><th>药水20%</th><th>晶石掉落</th>
+              <th>怪物数量%</th><th>药水50%</th><th>药水20%</th><th>晶石(未绑定)</th><th>绑定晶石</th>
               <th>上次经验值</th><th>当前经验值</th><th>本图获得经验</th>
               <th>获得占当前等级%</th><th>等级累计进度%</th><th>词缀</th><th>备注</th>
             </tr>
@@ -348,9 +357,11 @@
       <li><b>本图获得经验</b> = 当前经验值 − 上次经验值。</li>
       <li><b>获得占当前等级%</b> = 本图获得经验 ÷ 当前等级总经验。</li>
       <li><b>等级累计进度%</b> = 当前经验值 ÷ 当前等级总经验，与游戏经验条 Exp% 一致。</li>
-      <li><b>怪物数量%</b> = 该图怪物数量加成总和；<b>晶石掉落</b> = 本次地图掉落的晶石数量。</li>
+      <li><b>怪物数量%</b> = 该图怪物数量加成总和；<b>晶石(未绑定)</b> = 本次掉落灵魂晶石；<b>绑定晶石</b> = 本次掉落绑定晶石（v15.1 拆分，S1 历史记录的晶石均视为未绑定）。</li>
+      <li><b>整行背景色</b>：<span class="tag-legend berserk">紫色=降临(狂暴)</span> · <span class="tag-legend burn">淡红=燃烧</span>；按地图名/备注里的关键词自动识别。</li>
+      <li><b>副本计数口径</b>：<b>燃烧</b>副本统计时算 <b>2 次副本</b>（其余算 1 次）；页面「已统计地图 / 当日打图数 / 合计」的“张”均为加权后的副本数。</li>
       <li><b>T 级颜色</b>按强度分七档，档内逐级加艳，T19 为炽焰渐变，见上方图例。</li>
-      <li><b>升级总经验</b>按记录自身等级取值（<span class="hl">LEVEL_TOTALS</span> 映射）：86 级 <span class="hl">19,9926,8000</span>、87 级 <span class="hl">21,2506,6400</span>、88 级 <span class="hl">22,6063,7300</span>、89 级 <span class="hl">23,9620,8200</span>；升级后新增映射即可，历史口径不变。</li>
+      <li><b>升级总经验</b>按记录自身等级取值（<span class="hl">LEVEL_TOTALS</span> 映射）：S2 当前 73 级 <span class="hl">738,781,700</span>；S1 历史 86 级 <span class="hl">1,999,268,000</span>、87 级 2,125,066,400、88 级 2,260,637,300、89 级 2,396,208,200；升级后新增映射即可，历史口径不变。</li>
       <li>升级当图（跨级）的「本图获得经验」= 补满旧级所需 + 结转新级的读数（记录带显式 <b>gained</b> 字段），当前经验值与累计进度按新等级口径。</li>
       <li>第 1 条为 86 级首张统计图，起点经验按 0 计；经验药水使用填 <b>✓</b>，未使用显示 <b>—</b>；备注默认留空。</li>
       <li>通关失败被扣经验时，<b>本图获得经验可能为负</b>（页面标红显示），累计进度也会相应回退。</li>
@@ -367,10 +378,10 @@
 /* ============ 数据区：追加记录只改这里 ============ */
 /* ---- 各等级升级总经验：升级时在 LEVEL_TOTALS 里加一行 ----
    百分比一律按「记录自身等级」的总经验算（ltOf），跨级后历史记录口径不变 */
-const LEVEL_TOTALS = { 86: 1999268000, 87: 2125066400, 88: 2260637300, 89: 2396208200, 90: 2697170100, 91: 299813200 };
-const LEVEL_TOTAL  = LEVEL_TOTALS[87];   /* 当前等级（87）升级总经验 */
+const LEVEL_TOTALS = { 73: 738781700, 74: 816002600, 75: 893223500, 76: 973379600, 77: 1053535800, 78: 1142096400, 79: 1230657100, 86: 1999268000, 87: 2125066400, 88: 2260637300, 89: 2396208200, 90: 2697170100, 91: 299813200 };
+const LEVEL_TOTAL  = LEVEL_TOTALS[79];   /* 当前等级（S2 最新=76）升级总经验 */
 const ltOf = r => LEVEL_TOTALS[r.level] || LEVEL_TOTAL;
-const UPDATED_AT  = '2026-10-19 16:17';
+const UPDATED_AT  = '2026-12-15 03:40';
 let DISPLAY_UPDATED = UPDATED_AT;   /* 当前查看赛季的更新时间（归档时显示归档保存时间） */
 
 /* dt 为统计时刻，精确到分秒；
@@ -378,2568 +389,175 @@ let DISPLAY_UPDATED = UPDATED_AT;   /* 当前查看赛季的更新时间（归�
 /* 初始种子数据（仅首次使用时上传云端）。
    上线后运行时数据以云端 xp.json 为准，本数组不再被修改。 */
 const XP_SEED = [
-  { dt:'2026-09-26 18:15:00', role:'陌尘', level:86,
-    map:'祭礼教堂', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:null,
-    prev:0, cur:10907332, note:'' },
-
-  { dt:'2026-09-26 18:15:00', role:'陌尘', level:86,
-    map:'冥河河畔', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:null,
-    prev:10907332, cur:29586534, note:'' },
-
-  { dt:'2026-09-26 18:54:04', role:'陌尘', level:86,
-    map:'王城虫穴2层', tier:'T13', mobLv:84, mobQty:15,
-    pot50:false, pot20:false, stones:525,
-    prev:29586534, cur:48685259, note:'' },
-
-  { dt:'2026-09-26 20:19:37', role:'陌尘', level:86,
-    map:'祭礼教堂', tier:'T15', mobLv:88, mobQty:25,
-    pot50:false, pot20:false, stones:618,
-    prev:48685259, cur:74539815, note:'' },
-
-  { dt:'2026-09-26 20:42:05', role:'陌尘', level:86,
-    map:'贫民窟', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:596,
-    prev:74539815, cur:87546220, note:'' },
-
-  { dt:'2026-09-26 21:25:52', role:'陌尘', level:86,
-    map:'索诺拉墓园', tier:'T14', mobLv:86, mobQty:165,
-    pot50:false, pot20:false, stones:564,
-    prev:87546220, cur:118518712, note:'' },
-
-  { dt:'2026-09-26 21:44:00', role:'陌尘', level:86,
-    map:'贫民窟', tier:'T13', mobLv:84, mobQty:30,
-    pot50:false, pot20:false, stones:603,
-    prev:118518712, cur:132555048, note:'' },
-
-  { dt:'2026-09-26 22:00:21', role:'陌尘', level:86,
-    map:'失落之城2层', tier:'T13', mobLv:84, mobQty:15,
-    pot50:false, pot20:false, stones:512,
-    prev:132555048, cur:143676205, note:'' },
-
-  { dt:'2026-09-26 23:00:07', role:'陌尘', level:86,
-    map:'索诺拉墓园', tier:'T14', mobLv:86, mobQty:15,
-    pot50:false, pot20:false, stones:597,
-    prev:143676205, cur:158316205, note:'' },
-
-  { dt:'2026-09-26 23:04:40', role:'陌尘', level:86,
-    map:'王城虫穴2层', tier:'T13', mobLv:84, mobQty:140,
-    pot50:true, pot20:true, stones:2211,
-    prev:158316205, cur:328849753, note:'狂暴' },
-
-  { dt:'2026-09-26 23:18:05', role:'陌尘', level:86,
-    map:'贫民窟', tier:'T14', mobLv:86, mobQty:55,
-    pot50:true, pot20:true, stones:615,
-    prev:328849753, cur:359939306, note:'' },
-
-  { dt:'2026-09-26 23:31:21', role:'陌尘', level:86,
-    map:'贫民窟', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:659,
-    prev:359939306, cur:373246665, note:'' },
-
-  { dt:'2026-09-26 23:45:47', role:'陌尘', level:86,
-    map:'破灭堡垒', tier:'T12', mobLv:82, mobQty:15,
-    pot50:false, pot20:false, stones:576,
-    prev:373246665, cur:384179245, note:'' },
-
-  { dt:'2026-09-26 23:55:19', role:'陌尘', level:86,
-    map:'失落之城2层', tier:'T12', mobLv:82, mobQty:0,
-    pot50:false, pot20:false, stones:513,
-    prev:384179245, cur:392682365, note:'' },
-
-  { dt:'2026-09-27 00:05:43', role:'陌尘', level:86,
-    map:'破灭堡垒', tier:'T12', mobLv:82, mobQty:15,
-    pot50:false, pot20:false, stones:507,
-    prev:392682365, cur:403246844, note:'' },
-
-  { dt:'2026-09-27 00:35:07', role:'陌尘', level:86,
-    map:'虫穴1层', tier:'T14', mobLv:86, mobQty:15,
-    pot50:false, pot20:false, stones:660,
-    prev:403246844, cur:423383023, note:'' },
-
-  { dt:'2026-09-27 00:45:20', role:'陌尘', level:86,
-    map:'失落之城2层', tier:'T14', mobLv:86, mobQty:65,
-    pot50:false, pot20:false, stones:577,
-    prev:423383023, cur:437588864, note:'' },
-
-  { dt:'2026-09-27 01:05:59', role:'陌尘', level:86,
-    map:'荒漠旷野', tier:'T12', mobLv:82, mobQty:0,
-    pot50:false, pot20:false, stones:592,
-    prev:437588864, cur:446699349, note:'' },
-
-  { dt:'2026-09-27 01:19:00', role:'陌尘', level:86,
-    map:'哀嚎峡谷', tier:'T13', mobLv:84, mobQty:40,
-    pot50:false, pot20:false, stones:506,
-    prev:446699349, cur:468889765, note:'' },
-
-  { dt:'2026-09-27 01:40:33', role:'陌尘', level:86,
-    map:'王城虫穴2层', tier:'T12', mobLv:82, mobQty:81,
-    pot50:false, pot20:false, stones:2101,
-    prev:468889765, cur:535865676, note:'' },
-
-  { dt:'2026-09-27 20:37:00', role:'陌尘', level:86,
-    map:'索诺拉墓园', tier:'T14', mobLv:86, mobQty:15,
-    pot50:false, pot20:false, stones:668,
-    prev:535865676, cur:550179354, note:'' },
-
-  { dt:'2026-09-27 21:09:00', role:'陌尘', level:86,
-    map:'王城虫穴2层', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:595,
-    prev:550179354, cur:567539061, note:'' },
-
-  { dt:'2026-09-27 21:33:13', role:'陌尘', level:86,
-    map:'冥河河畔', tier:'T15', mobLv:88, mobQty:15,
-    pot50:false, pot20:false, stones:612,
-    prev:567539061, cur:591389167, note:'' },
-
-  { dt:'2026-09-27 22:10:31', role:'陌尘', level:86,
-    map:'祭礼教堂', tier:'T15', mobLv:88, mobQty:15,
-    pot50:false, pot20:false, stones:612,
-    prev:591389167, cur:615384527, note:'' },
-
-  { dt:'2026-09-27 22:32:20', role:'陌尘', level:86,
-    map:'贫民窟', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:557,
-    prev:615384527, cur:629459398, note:'' },
-
-  { dt:'2026-09-27 22:57:35', role:'陌尘', level:86,
-    map:'祭礼教堂', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:576,
-    prev:629459398, cur:646744192, note:'' },
-
-  { dt:'2026-09-27 23:28:34', role:'陌尘', level:86,
-    map:'破灭堡垒', tier:'T15', mobLv:88, mobQty:132,
-    pot50:false, pot20:false, stones:626,
-    prev:646744192, cur:679018794, note:'怪物数量 57(面板)+75(词缀)' },
-
-  { dt:'2026-09-27 23:48:04', role:'陌尘', level:86,
-    map:'破灭堡垒', tier:'T15', mobLv:88, mobQty:30,
-    pot50:false, pot20:false, stones:554,
-    prev:679018794, cur:700603102, note:'' },
-
-  { dt:'2026-09-28 00:08:52', role:'陌尘', level:86,
-    map:'哀嚎峡谷', tier:'T14', mobLv:86, mobQty:15,
-    pot50:false, pot20:false, stones:559,
-    prev:700603102, cur:720415812, note:'' },
-
-  { dt:'2026-09-28 01:03:00', role:'陌尘', level:86,
-    map:'冥河河畔', tier:'T15', mobLv:88, mobQty:145,
-    pot50:true, pot20:true, stones:2298,
-    prev:720415812, cur:922677123, note:'双药水生效' },
-
-  { dt:'2026-09-28 01:34:54', role:'陌尘', level:86,
-    map:'失落之城2层', tier:'T15', mobLv:88, mobQty:15,
-    pot50:true, pot20:true, stones:618,
-    prev:922677123, cur:941947488, note:'双药水生效' },
-
-  { dt:'2026-09-28 01:51:43', role:'陌尘', level:86,
-    map:'贫民窟', tier:'T14', mobLv:86, mobQty:30,
-    pot50:false, pot20:false, stones:613,
-    prev:941947488, cur:956449862, note:'' },
-
-  { dt:'2026-09-28 02:00:58', role:'陌尘', level:86,
-    map:'贫民窟', tier:'T14', mobLv:86, mobQty:15,
-    pot50:false, pot20:false, stones:691,
-    prev:956449862, cur:969254012, note:'' },
-
-  { dt:'2026-09-28 02:17:37', role:'陌尘', level:86,
-    map:'索诺拉墓园', tier:'T14', mobLv:86, mobQty:40,
-    pot50:false, pot20:false, stones:562,
-    prev:969254012, cur:986425030, note:'' },
-
-  { dt:'2026-09-28 02:36:08', role:'陌尘', level:86,
-    map:'贫民窟', tier:'T14', mobLv:86, mobQty:45,
-    pot50:false, pot20:false, stones:632,
-    prev:986425030, cur:1005575536, note:'' },
-
-  { dt:'2026-09-28 02:44:01', role:'陌尘', level:86,
-    map:'索诺拉墓园', tier:'T14', mobLv:86, mobQty:50,
-    pot50:false, pot20:false, stones:617,
-    prev:1005575536, cur:1018516459, note:'' },
-
-  { dt:'2026-09-28 02:58:50', role:'陌尘', level:86,
-    map:'索诺拉墓园', tier:'T14', mobLv:86, mobQty:40,
-    pot50:false, pot20:false, stones:580,
-    prev:1018516459, cur:1041590843, note:'' },
-
-  { dt:'2026-09-28 03:09:20', role:'陌尘', level:86,
-    map:'地下墓穴2层', tier:'T14', mobLv:86, mobQty:40,
-    pot50:false, pot20:false, stones:608,
-    prev:1041590843, cur:1055149762, note:'' },
-
-  { dt:'2026-09-28 03:19:33', role:'陌尘', level:86,
-    map:'哀嚎峡谷', tier:'T11', mobLv:80, mobQty:0,
-    pot50:false, pot20:false, stones:480,
-    prev:1055149762, cur:1067433936, note:'' },
-
-  { dt:'2026-09-28 03:46:29', role:'陌尘', level:86,
-    map:'哀嚎峡谷', tier:'T13', mobLv:84, mobQty:203,
-    pot50:false, pot20:false, stones:2098,
-    prev:1067433936, cur:1191354241, note:'怪物数量 88(面板)+115(词缀)' },
-
-  { dt:'2026-09-28 16:19:56', role:'陌尘', level:86,
-    map:'贫民窟', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:550,
-    prev:1191354241, cur:1206445933, note:'' },
-
-  { dt:'2026-09-28 19:08:06', role:'陌尘', level:86,
-    map:'冥河河畔', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:597,
-    prev:1206445933, cur:1225938539, note:'' },
-
-  { dt:'2026-09-28 19:29:38', role:'陌尘', level:86,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:708,
-    prev:1225938539, cur:1244588699, note:'',
-    affixes:['怪物攻速移速 +25%','掉落地图数量 +100%','角色攻速施法 −30%','怪物物理抗性 +35%'] },
-
-  { dt:'2026-09-28 20:40:23', role:'陌尘', level:86,
-    map:'贫民窟', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:739,
-    prev:1244588699, cur:1257051225, note:'',
-    affixes:['怪物冰霜抗性增加 35%','怪物物理抗性增加 60%','怪物免疫火焰伤害','角色移动速度减少 30%','出现 1 个额外的暗金怪物','出现NPC-流浪铁匠','出现 1 个额外的暗金怪物','怪物闪电抗性增加 35%'] },
-
-  { dt:'2026-09-28 20:54:31', role:'陌尘', level:86,
-    map:'哀嚎峡谷', tier:'T14', mobLv:86, mobQty:25,
-    pot50:false, pot20:false, stones:652,
-    prev:1257051225, cur:1276567427, note:'',
-    affixes:['出现 1 个额外的暗金怪物','怪物数量增加 25%','出现NPC-流浪铁匠','使用药物效果减少 50%'] },
-
-  { dt:'2026-09-28 21:22:30', role:'陌尘', level:86,
-    map:'地下墓穴2层', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:638,
-    prev:1276567427, cur:1288971833, note:'',
-    affixes:['掉落的虚无结晶数量增加 45%','地图中存在闪电陷阱','怪物冰霜抗性增加 35%','出现NPC-流浪铁匠'] },
-
-  { dt:'2026-09-28 22:13:27', role:'陌尘', level:86,
-    map:'地狱圣殿2', tier:'T16', mobLv:90, mobQty:0,
-    pot50:false, pot20:false, stones:651,
-    prev:1288971833, cur:1271371751, note:'通关失败被扣经验' },
-
-  { dt:'2026-09-28 22:30:46', role:'陌尘', level:86,
-    map:'失落之城2层', tier:'T15', mobLv:88, mobQty:55,
-    pot50:false, pot20:false, stones:617,
-    prev:1271371751, cur:1289644257, note:'',
-    affixes:['角色伤害增加 30%','怪物数量增加 15%','怪物数量增加 25%','角色生命增加 30%','角色移动速度增加 40%','怪物数量增加 15%','掉落的地图数量增加 50%','图中出现大量宝箱'] },
-
-  { dt:'2026-09-28 22:58:02', role:'陌尘', level:86,
-    map:'祭礼教堂', tier:'T15', mobLv:88, mobQty:30,
-    pot50:false, pot20:false, stones:621,
-    prev:1289644257, cur:1316660825, note:'',
-    affixes:['掉落的虚无结晶数量增加 35%','出现NPC-流浪铁匠','出现 1 个额外的暗金怪物','掉落物数量增加 50%','怪物数量增加 15%','角色攻速和施法增加 40%','图中出现大量宝箱','怪物数量增加 15%'] },
-
-  { dt:'2026-09-28 23:22:42', role:'陌尘', level:86,
-    map:'破灭堡垒', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:613,
-    prev:1316660825, cur:1333023286, note:'',
-    affixes:['角色耗蓝增加 100%','怪物毒素抗性增加 25%','角色生命增加 30%','出现特殊暗金怪物-虚无暴君·路西法','角色移动速度增加 30%','怪物毒素抗性增加 25%','出现NPC-流浪铁匠','地图中存在闪电陷阱'] },
-
-  { dt:'2026-09-29 00:13:09', role:'陌尘', level:86,
-    map:'祭礼教堂', tier:'T15', mobLv:88, mobQty:160,
-    pot50:false, pot20:false, stones:2236,
-    prev:1333023286, cur:1568226471, note:'怪物数量 +160%' },
-
-  { dt:'2026-09-29 01:43:02', role:'陌尘', level:86,
-    map:'贫民窟', tier:'T14', mobLv:86, mobQty:15,
-    pot50:false, pot20:false, stones:635,
-    prev:1568226471, cur:1580976708, note:'',
-    affixes:['角色攻速和施法增加 40%','图中出现大量宝箱','角色移动速度增加 20%','角色攻速和施法增加 20%','怪物无视负面状态','出现 1 个额外的暗金怪物','出现NPC-流浪铁匠','怪物数量增加 15%'] },
-
-  { dt:'2026-09-29 01:58:16', role:'陌尘', level:86,
-    map:'失落之城2层', tier:'T14', mobLv:86, mobQty:55,
-    pot50:false, pot20:false, stones:535,
-    prev:1580976708, cur:1594185170, note:'',
-    affixes:['怪物火焰抗性增加 35%','怪物数量增加 15%','出现 1 个额外的暗金怪物','怪物攻速和移速增加 50%','怪物数量增加 25%','地图中存在冰霜陷阱','怪物数量增加 15%','出现NPC-流浪铁匠'] },
-
-  { dt:'2026-09-29 07:19:09', role:'陌尘', level:86,
-    map:'索诺拉墓园', tier:'T14', mobLv:86, mobQty:45,
-    pot50:false, pot20:false, stones:572,
-    prev:1594185170, cur:1607636245, note:'速刷',
-    affixes:['出现NPC-流浪铁匠','怪物火焰抗性增加 60%','地图中存在火焰陷阱','怪物数量增加 15%','怪物火焰抗性增加 60%','角色伤害减少 15%','怪物数量增加 15%','怪物数量增加 15%'] },
-
-  { dt:'2026-09-29 07:28:42', role:'陌尘', level:86,
-    map:'索诺拉墓园', tier:'T13', mobLv:84, mobQty:0,
-    pot50:false, pot20:false, stones:539,
-    prev:1607636245, cur:1618581879, note:'速刷',
-    affixes:['掉落的虚无结晶数量增加 25%','怪物冰霜抗性增加 35%','角色生命增加 30%','掉落物数量增加 50%','出现NPC-流浪铁匠','角色攻速和施法增加 20%','怪物冰霜抗性增加 60%','角色移动速度增加 20%'] },
-
-  { dt:'2026-09-29 07:35:14', role:'陌尘', level:86,
-    map:'贫民窟', tier:'T14', mobLv:86, mobQty:40,
-    pot50:false, pot20:false, stones:544,
-    prev:1618581879, cur:1633839026, note:'速刷',
-    affixes:['角色伤害增加 30%','掉落的虚无结晶数量增加 35%','角色攻速和施法增加 30%','出现 1 个额外的暗金怪物','怪物数量增加 25%','怪物数量增加 15%','掉落物数量增加 50%','掉落物数量增加 50%'] },
-
-  { dt:'2026-09-29 07:37:53', role:'陌尘', level:86,
-    map:'失落之城2层', tier:'T13', mobLv:84, mobQty:0,
-    pot50:false, pot20:false, stones:616,
-    prev:1633839026, cur:1636955670, note:'速刷',
-    affixes:['怪物免疫毒素伤害','出现特殊暗金怪物-湮灭者·阿斯塔罗斯','怪物闪电抗性增加 35%','角色生命增加 30%'] },
-
-  { dt:'2026-09-29 07:42:46', role:'陌尘', level:86,
-    map:'贫民窟', tier:'T13', mobLv:84, mobQty:40,
-    pot50:false, pot20:false, stones:547,
-    prev:1636955670, cur:1646654640, note:'速刷',
-    affixes:['怪物数量增加 15%','角色生命增加 30%','怪物数量增加 25%','怪物受到伤害减少 20%'] },
-
-  { dt:'2026-09-29 07:45:17', role:'陌尘', level:86,
-    map:'哀嚎峡谷', tier:'T12', mobLv:82, mobQty:0,
-    pot50:false, pot20:false, stones:487,
-    prev:1646654640, cur:1649930733, note:'速刷',
-    affixes:['怪物闪电抗性增加 60%','怪物毒素抗性增加 35%','怪物伤害增加 20%','怪物冰霜抗性增加 35%'] },
-
-  { dt:'2026-09-29 07:55:00', role:'陌尘', level:86,
-    map:'失落之城2层', tier:'T13', mobLv:84, mobQty:40,
-    pot50:false, pot20:false, stones:641,
-    prev:1649930733, cur:1664641254, note:'',
-    affixes:['角色移动速度减少 20%','怪物毒素抗性增加 35%','怪物数量增加 25%','角色生命减少 20%','怪物数量增加 15%','怪物免疫闪电伤害','角色移动速度增加 40%','掉落的虚无结晶数量增加 35%'] },
-
-  { dt:'2026-09-29 14:17:20', role:'陌尘', level:86,
-    map:'祭礼教堂', tier:'T15', mobLv:88, mobQty:165,
-    pot50:true, pot20:true, stones:2472,
-    prev:1664641254, cur:1918022303, note:'',
-    affixes:['出现NPC-地图商人','掉落的虚无结晶数量增加35%','怪物数量增加 15%','角色移动速度增加30%','怪物数量增加25%','图中出现大量宝箱','怪物数量增加25%','掉落的虚无结晶数量增加25%'] },
-
-  { dt:'2026-09-29 19:15:33', role:'陌尘', level:86,
-    map:'冥河河畔', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:668,
-    prev:1918022303, cur:1937689213, note:'',
-    affixes:['出现NPC-流浪铁匠','角色伤害增加 30%','地图中存在 闪电陷阱','出现NPC-地图商人'] },
-
-  { dt:'2026-09-29 19:31:17', role:'陌尘', level:86,
-    map:'冥河河畔', tier:'T15', mobLv:88, mobQty:40,
-    pot50:false, pot20:false, stones:575,
-    prev:1937689213, cur:1963921419, note:'',
-    affixes:['怪物毒素抗性增加60%','怪物数量增加25%','掉落的虚无结晶数量增加35%','怪物数量增加15%'] },
-
-  { dt:'2026-09-29 23:58:22', role:'陌尘', level:86,
-    map:'失落之城2层', tier:'T15', mobLv:88, mobQty:20,
-    pot50:false, pot20:false, stones:601,
-    prev:1963921419, cur:1977023025, note:'',
-    affixes:['怪物闪电抗性增加35%','怪物数量增加20%','出现NPC-流浪铁匠','地图中存在 雷电陷阱'] },
-
-  { dt:'2026-09-30 00:50:57', role:'陌尘', level:86,
-    map:'广场废墟', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:642,
-    prev:1977023025, cur:1993502145, note:'',
-    affixes:['怪物闪电抗性增加35%','图中出现 大量宝箱','怪物闪电抗性增加35%','掉落的虚无结晶数量增加25%','角色生命减少 30%','怪物闪电抗性增加40%','怪物移动速度减 40%','角色所有抗性减少 15%'] },
-
-  { dt:'2026-09-30 01:04:10', role:'陌尘', level:87,
-    map:'亡者渡口', tier:'T14', mobLv:86, mobQty:25,
-    pot50:false, pot20:false, stones:603,
-    prev:1993502145, cur:74660, note:'升级 86→87',
-    affixes:['出现NPC-流浪铁匠','角色生命减少30%','角色伤害减少15%','角色攻速施法增加20%','掉落的虚无结晶数量增加45%','怪物物理抗性增加60%','怪物数量增加25%','地图中存在 雷电陷阱'], gained:5840515 },
-
-  { dt:'2026-09-30 01:22:56', role:'陌尘', level:87,
-    map:'王城虫穴2层', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:642,
-    prev:74660, cur:12784163, note:'',
-    affixes:['怪物生命恢复 +15%','出图第1张后地图会掉宝箱','怪物闪电抗性增加35%','怪物毒素抗性增加35%','怪物受到伤害减少 40%','怪物受到伤害减少 20%'] },
-
-  { dt:'2026-09-30 01:43:19', role:'陌尘', level:87,
-    map:'失落之城1层', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:669,
-    prev:12784163, cur:29982139, note:'',
-    affixes:['图中出现 大量宝箱','掉落的地图数量增加50%','掉落地图数量增加50%','掉落的虚无结晶数量增加25%','掉落数量增加50%','出现 1 个额外的暗金怪物','怪物闪电抗性增加50%','怪物生命增加20%'] },
-
-  { dt:'2026-09-30 01:52:58', role:'陌尘', level:87,
-    map:'失落之城2层', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:577,
-    prev:29982139, cur:41007173, note:'' },
-
-  { dt:'2026-09-30 02:03:06', role:'陌尘', level:87,
-    map:'破灭堡垒', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:617,
-    prev:41007173, cur:54640951, note:'',
-    affixes:['角色伤害增加30%','掉落的地图数量增加100%','怪物物理抗性增加25%','出现NPC-流浪铁匠','角色移动速度增加40%','炼狱火焰抗性增加35%','掉落的虚无结晶数量增加35%','角色生命增加30%'] },
-
-  { dt:'2026-09-30 02:36:12', role:'陌尘', level:87,
-    map:'王城虫穴2层', tier:'T14', mobLv:86, mobQty:130,
-    pot50:false, pot20:false, stones:2181,
-    prev:54640951, cur:177537105, note:'',
-    affixes:['怪物毒素抗性增加30%','掉落的地图数量增加50%','地图掉落数量增加40%','出现特殊暗金怪物-虚空交替者·艾利欧格','出现特殊暗金怪物-混乱之主·贝利亚','怪物数量增加15%','怪物数量增加15%','出现NPC-流浪铁匠'] },
-
-  { dt:'2026-09-30 02:46:26', role:'陌尘', level:87,
-    map:'失落之城2层', tier:'T13', mobLv:84, mobQty:25,
-    pot50:false, pot20:false, stones:522,
-    prev:177537105, cur:180554022, note:'',
-    affixes:['角色生命恢复20%','怪物生命增加15%','怪物数量增加25%','怪物受到伤害减少20%','角色受到的伤害增加30%','角色伤害增加30%'] },
-
-  { dt:'2026-09-30 02:54:37', role:'陌尘', level:87,
-    map:'贫民窟', tier:'T14', mobLv:86, mobQty:25,
-    pot50:false, pot20:false, stones:530,
-    prev:180554022, cur:191956470, note:'',
-    affixes:['怪物闪电抗性增加50%','怪物火焰抗性增加50%','怪物毒素抗性增加25%','怪物生命增加30%','怪物数量增加25%','怪物物理抗性增加50%','角色所有抗性增加100%','出现NPC-流浪铁匠'] },
-
-  { dt:'2026-09-30 03:05:18', role:'陌尘', level:87,
-    map:'贫民窟', tier:'T13', mobLv:84, mobQty:0,
-    pot50:false, pot20:false, stones:620,
-    prev:191956470, cur:203425706, note:'',
-    affixes:['角色移动速度增加40%','怪物闪电抗性增加20%','怪物毒素抗性增加75%','怪物毒素抗性增加60%','地图中存在 雷电陷阱','出现特殊暗金怪物：混沌领主·阿蒙'] },
-
-  { dt:'2026-09-30 03:12:59', role:'陌尘', level:87,
-    map:'贫民窟', tier:'T13', mobLv:84, mobQty:0,
-    pot50:false, pot20:false, stones:577,
-    prev:203425706, cur:213349086, note:'',
-    affixes:['怪物闪电抗性增加35%','怪物闪电抗性增加50%','掉落的地图数量增加60%','怪物生命增加40%','出现NPC-地图商人','地图中存在 磁电陷阱'] },
-
-  { dt:'2026-09-30 03:15:24', role:'陌尘', level:87,
-    map:'索诺拉墓园', tier:'T12', mobLv:82, mobQty:0,
-    pot50:false, pot20:false, stones:512,
-    prev:213349086, cur:215152780, note:'速刷',
-    affixes:['角色伤害减少20%','怪物毒素抗性增加30%','怪物生命增加30%','角色移动速度增加20%','怪物火焰抗性增加60%','角色所有抗性减少 20%'] },
-
-  { dt:'2026-09-30 03:19:23', role:'陌尘', level:87,
-    map:'破灭堡垒', tier:'T12', mobLv:82, mobQty:25,
-    pot50:false, pot20:false, stones:546,
-    prev:215152780, cur:220158947, note:'速刷',
-    affixes:['角色火焰抗性减少25%','角色闪电抗性减少20%','出现NPC-流浪铁匠','怪物数量增加25%','掉落数量增加50%','图中出现 大量宝箱'] },
-
-  { dt:'2026-09-30 03:23:28', role:'陌尘', level:87,
-    map:'失落之城2层', tier:'T13', mobLv:84, mobQty:0,
-    pot50:false, pot20:false, stones:539,
-    prev:220158947, cur:225619305, note:'速刷',
-    affixes:['怪物闪电抗性增加35%','怪物毒素抗性增加25%','怪物受到伤害增加25%','角色移动速度增加30%','怪物闪电抗性增加60%','怪物闪电抗性增加60%'] },
-
-  { dt:'2026-09-30 03:28:32', role:'陌尘', level:87,
-    map:'失落之城2层', tier:'T11', mobLv:80, mobQty:0,
-    pot50:false, pot20:false, stones:459,
-    prev:225619305, cur:227872214, note:'速刷',
-    affixes:['角色伤害增加30%','图中出现 大量宝箱','怪物受到伤害增加20%','出现特殊暗金怪物：深渊担任者·阿加雷斯'] },
-
-  { dt:'2026-09-30 03:33:54', role:'陌尘', level:87,
-    map:'贫民窟', tier:'T11', mobLv:80, mobQty:0,
-    pot50:false, pot20:false, stones:515,
-    prev:227872214, cur:230862259, note:'',
-    affixes:['角色生命恢复20%','护甲内电抗性降低50%','角色神圣伤害50%','角色生命回复20%','角色生命增加30%'] },
-
-  { dt:'2026-09-30 21:06:34', role:'陌尘', level:87,
-    map:'祭礼教堂', tier:'T15', mobLv:88, mobQty:null,
-    pot50:true, pot20:true, stones:2338,
-    prev:230862259, cur:440802708, note:'狂暴' },
-
-  { dt:'2026-09-30 21:36:18', role:'陌尘', level:87,
-    map:'破灭堡垒', tier:'T15', mobLv:88, mobQty:40,
-    pot50:false, pot20:true, stones:635,
-    prev:440802708, cur:461661064, note:'',
-    affixes:['图中出现特殊怪物：狂暴','怪物移动速度和攻击速度增加50%','角色物品掉落几率增加10%'] },
-
-  { dt:'2026-09-30 22:05:35', role:'陌尘', level:87,
-    map:'虫穴1层', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:true, stones:688,
-    prev:461661064, cur:488648586, note:'',
-    affixes:['怪物生命增加38%','出现1个额外的暗金怪物','怪物护甲增加15%','怪物物理抗性增加15%','出现NPC-流浪铁匠','怪物冰霜抗性降低15%','怪物数量增加25%','怪物数量增加25%'] },
-
-  { dt:'2026-09-30 22:24:37', role:'陌尘', level:87,
-    map:'失落之城2层', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:true, stones:579,
-    prev:488648586, cur:503231738, note:'',
-    affixes:['出现NPC-流浪铁匠','角色所有抗性减少10%','角色攻击速度减少10%','怪物数量增加15%'] },
-
-  { dt:'2026-09-30 22:41:07', role:'陌尘', level:87,
-    map:'地下墓穴2层', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:true, stones:614,
-    prev:503231738, cur:515084206, note:'',
-    affixes:['角色生命增加30%','怪物毒素抗性增加60%','图中出现 大量宝箱','出现1个额外的暗金怪物'] },
-
-  { dt:'2026-09-30 22:57:48', role:'陌尘', level:87,
-    map:'冥河河畔', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:true, stones:653,
-    prev:515084206, cur:542246028, note:'',
-    affixes:['怪物数量增加15%','怪物受到的创伤增加40%','怪物受到伤害增加25%','怪物火焰抗性降低60%'] },
-
-  { dt:'2026-09-30 23:18:00', role:'陌尘', level:87,
-    map:'虫穴1层', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:true, stones:559,
-    prev:542246028, cur:560576642, note:'',
-    affixes:['怪物免疫：闪电伤害','出现1个额外的暗金怪物','出现NPC-流浪铁匠','角色生命增加30%'] },
-
-  { dt:'2026-09-30 23:49:07', role:'陌尘', level:87,
-    map:'贫民窟', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:true, stones:586,
-    prev:560576642, cur:581928452, note:'',
-    affixes:['出现特殊炼金怪物·猎灭者·阿斯玻罗斯','角色移动速度增加20%','怪物数量增加25%','怪物数量增加25%','角色物品掉落几率增加30%','图中出现 大量宝箱','祭司挑战的无结晶数量增加35%'] },
-
-  { dt:'2026-10-01 00:08:46', role:'陌尘', level:87,
-    map:'贫民窟', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:true, stones:581,
-    prev:581928452, cur:594013308, note:'',
-    affixes:['出现特殊炼金怪物·谬无谬者·茜西法','角色闪电和施法速度增加30%','怪物数量增加30%','角色闪电和施法速度增加50%','出现NPC-流浪铁匠','角色生命增加30%','角色攻击和施法速度增加20%'] },
-
-  { dt:'2026-10-01 00:30:45', role:'陌尘', level:87,
-    map:'破灭堡垒', tier:'T14', mobLv:86, mobQty:40,
-    pot50:false, pot20:true, stones:590,
-    prev:594013308, cur:610753044, note:'',
-    affixes:['掉落物数量增加50%','出现1个额外的暗金怪物','怪物毒素抗性增加35%','出现1个额外的暗金怪物','出现1个额外的暗金怪物','角色移动速度增加20%','出现1个额外的暗金怪物','怪物数量增加15%','怪物免疫：毒素伤害'] },
-
-  { dt:'2026-10-01 03:27:33', role:'陌尘', level:87,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:150,
-    pot50:true, pot20:true, stones:1954,
-    prev:610753044, cur:824384973, note:'怪物150%' },
-
-  { dt:'2026-10-01 03:35:08', role:'陌尘', level:87,
-    map:'哀嚎峡谷', tier:'T14', mobLv:86, mobQty:30,
-    pot50:false, pot20:false, stones:587,
-    prev:824384973, cur:844961576, note:'怪物30%' },
-
-  { dt:'2026-10-01 03:48:13', role:'陌尘', level:87,
-    map:'哀嚎峡谷', tier:'T13', mobLv:84, mobQty:30,
-    pot50:false, pot20:false, stones:612,
-    prev:844961576, cur:874300121, note:'怪物30%' },
-
-  { dt:'2026-10-01 04:01:33', role:'陌尘', level:87,
-    map:'哀嚎峡谷', tier:'T13', mobLv:84, mobQty:0,
-    pot50:false, pot20:false, stones:640,
-    prev:874300121, cur:894570915, note:'',
-    affixes:['掉落的虚无结晶数量增加45%','怪物火焰抗性增加60%','角色移动速度减少10%','出现1个额外的暗金怪物','角色移动速度增加30%','出现NPC-流浪铁匠'] },
-
-  { dt:'2026-10-01 04:11:06', role:'陌尘', level:87,
-    map:'索诺拉墓园', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:543,
-    prev:894570915, cur:897482182, note:'速刷',
-    affixes:['出现NPC-流浪铁匠','怪物攻速和移速增加50%','图中出现 大量宝箱','怪物生命增加20%'] },
-
-  { dt:'2026-10-01 04:14:33', role:'陌尘', level:87,
-    map:'失落之城2层', tier:'T13', mobLv:84, mobQty:55,
-    pot50:false, pot20:false, stones:562,
-    prev:897482182, cur:903241722, note:'',
-    affixes:['出现NPC-流浪铁匠','地图中存在1个基柯萨斯','怪物数量增加15%','怪物数量增加15%','怪物冰霜抗性增加35%','怪物冰霜抗性增加60%','怪物数量增加25%','怪物毒素抗性增加60%'] },
-
-  { dt:'2026-10-01 04:17:32', role:'陌尘', level:87,
-    map:'哀嚎峡谷', tier:'T12', mobLv:82, mobQty:0,
-    pot50:false, pot20:false, stones:494,
-    prev:903241722, cur:906738678, note:'',
-    affixes:['怪物闪电抗性增加35%','图中出现 大量宝箱','出现NPC-流浪铁匠','怪物冰霜抗性增加35%'] },
-
-  { dt:'2026-10-01 04:22:58', role:'陌尘', level:87,
-    map:'破灭堡垒', tier:'T13', mobLv:84, mobQty:50,
-    pot50:false, pot20:false, stones:592,
-    prev:906738678, cur:914243588, note:'',
-    affixes:['怪物数量增加25%','掉落的虚无结晶数量增加45%','怪物火焰抗性增加60%','怪物数量增加25%','怪物火焰抗性增加60%','出现1个额外的暗金怪物'] },
-
-  { dt:'2026-10-01 04:28:16', role:'陌尘', level:87,
-    map:'贫民窟', tier:'T12', mobLv:82, mobQty:15,
-    pot50:false, pot20:false, stones:551,
-    prev:914243588, cur:920833765, note:'',
-    affixes:['角色攻速和施法增加20%','角色生命增加30%','怪物数量增加15%','图中出现 大量宝箱','掉落物数量增加50%','使用药物效果减少50%'] },
-
-  { dt:'2026-10-01 04:30:45', role:'陌尘', level:87,
-    map:'索诺拉墓园', tier:'T11', mobLv:80, mobQty:0,
-    pot50:false, pot20:false, stones:537,
-    prev:920833765, cur:921716244, note:'',
-    affixes:['出现NPC-流浪铁匠','图中出现 大量宝箱','掉落的地图数量增加50%','角色所有抗性减少15%'] },
-
-  { dt:'2026-10-01 16:25:08', role:'陌尘', level:87,
-    map:'冥河河畔', tier:'T15', mobLv:88, mobQty:100,
-    pot50:true, pot20:true, stones:2521,
-    prev:921716244, cur:1182640847, note:'',
-    affixes:['掉落物数量增加50%','掉落物数量增加50%','怪物数量增加15%','掉落的虚无结晶数量增加25%','怪物数量增加25%','图中出现 大量宝箱','怪物数量增加15%','怪物数量增加25%'] },
-
-  { dt:'2026-10-01 16:36:00', role:'陌尘', level:87,
-    map:'失落之城2层', tier:'T15', mobLv:88, mobQty:0,
-    pot50:true, pot20:true, stones:592,
-    prev:1182640847, cur:1199926074, note:'' },
-
-  { dt:'2026-10-01 16:49:05', role:'陌尘', level:87,
-    map:'地下墓穴2层', tier:'T14', mobLv:86, mobQty:15,
-    pot50:false, pot20:false, stones:561,
-    prev:1199926074, cur:1222569384, note:'',
-    affixes:['角色攻速和施法增加20%','角色所有抗性减少20%','出现1个额外的暗金怪物','掉落的虚无结晶数量增加25%','怪物数量增加15%','怪物受到伤害减少20%'] },
-
-  { dt:'2026-10-01 21:23:50', role:'陌尘', level:87,
-    map:'王城虫穴2层', tier:'T11', mobLv:80, mobQty:0,
-    pot50:false, pot20:false, stones:546,
-    prev:1222569384, cur:1229463061, note:'',
-    affixes:['怪物攻速和移速增加25%','地图中存在强制陷阱','怪物火焰抗性增加35%','怪物攻速和移速增加25%','图中出现大量宝箱','角色伤害增加30%'] },
-
-  { dt:'2026-10-01 22:06:09', role:'陌尘', level:87,
-    map:'地下墓穴2层', tier:'T14', mobLv:86, mobQty:30,
-    pot50:false, pot20:false, stones:597,
-    prev:1229463061, cur:1243480236, note:'',
-    affixes:['怪物受到伤害减少20%','出现1个额外的暗金怪物','掉落的虚无结晶数量增加25%','怪物数量增加15%','怪物闪电抗性增加60%','怪物数量增加15%','角色生命增加30%','角色伤害增加30%'] },
-
-  { dt:'2026-10-02 00:40:06', role:'陌尘', level:87,
-    map:'失落之城2层', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:641,
-    prev:1243480236, cur:1255745264, note:'',
-    affixes:['怪物数量增加15%','出现1个额外的暗金怪物','图中出现大量宝箱','掉落物数量增加50%','掉落的地图数量增加100%','角色攻速和施法增加30%','怪物数量增加25%','出现NPC-流浪铁匠'] },
-
-  { dt:'2026-10-02 00:45:20', role:'陌尘', level:87,
-    map:'祭礼教堂', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:603,
-    prev:1255745264, cur:1276663157, note:'',
-    affixes:['怪物火焰抗性增加35%','怪物火焰抗性增加35%','怪物数量增加15%','怪物火焰抗性增加35%','怪物攻速和移速增加25%','角色移动速度减少20%','掉落物数量增加50%','出现特殊暗金怪物-深渊扭曲者·阿加雷斯'] },
-
-  { dt:'2026-10-02 01:17:53', role:'陌尘', level:87,
-    map:'祭礼教堂', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:550,
-    prev:1276663157, cur:1297958451, note:'',
-    affixes:['图中出现大量宝箱','出现特殊暗金怪物-虚无暴君·路西法','出现1个额外的暗金怪物','角色移动速度减少20%','出现1个额外的暗金怪物','角色攻速和施法增加40%','角色伤害增加30%','怪物数量增加15%'] },
-
-  { dt:'2026-10-02 01:31:10', role:'陌尘', level:87,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:580,
-    prev:1297958451, cur:1316405253, note:'',
-    affixes:['怪物物理抗性增加60%','怪物攻速和移速增加50%','怪物免疫火焰伤害','怪物冰霜抗性增加60%'] },
-
-  { dt:'2026-10-02 02:00:00', role:'陌尘', level:87,
-    map:'破灭堡垒', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:541,
-    prev:1316405253, cur:1333405784, note:'补录（无截图）：今晚第10次，位于两次哀嚎峡谷之间，经验按约0.8%估算，词缀未记录' },
-
-  { dt:'2026-10-02 02:21:44', role:'陌尘', level:87,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:2024,
-    prev:1333405784, cur:1479575115, note:'',
-    affixes:['怪物数量增加25%','怪物数量增加25%','角色移动速度增加40%','角色伤害增加30%','怪物数量增加15%','掉落的虚无结晶数量增加35%','图中出现大量宝箱','怪物数量增加15%'] },
-
-  { dt:'2026-10-02 02:40:05', role:'陌尘', level:87,
-    map:'索诺拉墓园', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:553,
-    prev:1479575115, cur:1497212969, note:'',
-    affixes:['怪物冰霜抗性增加35%','怪物冰霜抗性增加35%','角色生命增加30%','怪物毒素抗性增加35%','图中出现大量宝箱','怪物冰霜抗性增加60%'] },
-
-  { dt:'2026-10-02 02:54:13', role:'陌尘', level:87,
-    map:'失落之城2层', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:643,
-    prev:1497212969, cur:1511980356, note:'',
-    affixes:['图中存在火焰陷阱','怪物受到伤害减少30%','角色生命减少30%','角色攻速和施法增加40%','怪物闪电抗性增加35%','怪物生命增加20%'] },
-
-  { dt:'2026-10-02 03:07:03', role:'陌尘', level:87,
-    map:'破灭堡垒', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:554,
-    prev:1511980356, cur:1520067190, note:'',
-    affixes:['图中出现大量宝箱','出现NPC-流浪铁匠','角色攻速和施法增加20%','角色攻速和施法增加30%','角色移动速度增加20%','怪物数量增加15%'] },
-
-  { dt:'2026-10-02 03:18:20', role:'陌尘', level:87,
-    map:'失落之城1层', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:574,
-    prev:1520067190, cur:1528989658, note:'',
-    affixes:['图中存在箭雨陷阱','怪物数量增加15%','怪物物理抗性增加35%','出现NPC-流浪铁匠','怪物生命增加35%','出现特殊暗金怪物-湮灭者·阿斯塔罗斯'] },
-
-  { dt:'2026-10-02 03:24:42', role:'陌尘', level:87,
-    map:'失落之城1层', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:621,
-    prev:1528989658, cur:1540634675, note:'',
-    affixes:['图中存在冰霜陷阱','怪物攻速和移速增加25%','图中出现大量宝箱','怪物数量增加15%','掉落的虚无结晶数量增加25%','怪物数量增加25%'] },
-
-  { dt:'2026-10-02 03:30:58', role:'陌尘', level:87,
-    map:'失落之城1层', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:574,
-    prev:1540634675, cur:1549853665, note:'',
-    affixes:['怪物冰霜抗性增加35%','怪物毒素抗性增加35%','怪物闪电抗性增加35%','怪物数量增加15%','角色移动速度增加30%','出现NPC-流浪铁匠'] },
-
-  { dt:'2026-10-02 03:40:24', role:'陌尘', level:87,
-    map:'失落之城1层', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:639,
-    prev:1549853665, cur:1559153515, note:'',
-    affixes:['掉落物数量增加50%','掉落物数量增加50%','怪物数量增加25%','怪物闪电抗性增加35%','怪物数量增加15%','角色生命增加30%'] },
-
-  { dt:'2026-10-02 03:47:06', role:'陌尘', level:87,
-    map:'地下墓穴2层', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:573,
-    prev:1559153515, cur:1567321220, note:'',
-    affixes:['角色攻速和施法增加30%','出现NPC-流浪铁匠','怪物冰霜抗性增加60%','怪物数量增加25%','怪物免疫火焰伤害','角色攻速和施法增加40%','怪物免疫冰霜伤害','掉落物数量增加50%'] },
-
-  { dt:'2026-10-02 03:53:19', role:'陌尘', level:87,
-    map:'失落之城1层', tier:'T13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:608,
-    prev:1567321220, cur:1574377284, note:'',
-    affixes:['角色所有抗性减少15%','出现特殊暗金怪物-深渊主宰·阿蒙','怪物攻速和移速增加25%','怪物伤害增加30%','怪物火焰抗性增加60%','怪物火焰抗性增加60%'] },
-
-  { dt:'2026-10-02 15:59:07', role:'陌尘', level:87,
-    map:'王城虫穴2层', tier:'T15', mobLv:88, mobQty:null,
-    pot50:true, pot20:false, stones:2241,
-    prev:1574377284, cur:1840775563, note:'吃了50%+70%经验药水（台账无70%档，记于此）；词缀未记录' },
-
-  { dt:'2026-10-02 16:11:40', role:'陌尘', level:87,
-    map:'索诺拉墓园', tier:'T14', mobLv:86, mobQty:null,
-    pot50:true, pot20:true, stones:563,
-    prev:1840775563, cur:1866470671, note:'词缀未记录' },
-
-  { dt:'2026-10-02 16:17:33', role:'陌尘', level:87,
-    map:'失落之城2层', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:612,
-    prev:1866470671, cur:1878090992, note:'',
-    affixes:['怪物受到伤害减少20%','怪物数量增加25%','角色生命减少30%','掉落的虚无结晶数量增加45%','掉落的虚无结晶数量增加35%','角色所有抗性减少20%'] },
-
-  { dt:'2026-10-02 16:36:49', role:'陌尘', level:87,
-    map:'贫民窟', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:663,
-    prev:1878090992, cur:1895259906, note:'',
-    affixes:['角色攻速和施法增加40%','怪物火焰抗性增加60%','怪物物理抗性增加35%','图中出现大量宝箱','怪物受到伤害减少20%','掉落物数量增加50%'] },
-
-  { dt:'2026-10-02 16:41:05', role:'陌尘', level:87,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:0,
-    prev:1895259906, cur:1855024490, note:'通关失败，被扣经验；词缀未记录' },
-
-  { dt:'2026-10-02 16:54:21', role:'陌尘', level:87,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:574,
-    prev:1855024490, cur:1877625668, note:'',
-    affixes:['出现NPC-流浪铁匠','怪物毒素抗性增加35%','怪物数量增加15%','角色生命增加30%'] },
-
-  { dt:'2026-10-02 17:26:56', role:'陌尘', level:87,
-    map:'破灭堡垒', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:714,
-    prev:1877625668, cur:1892930616, note:'',
-    affixes:['掉落物数量增加50%','掉落物数量增加50%','出现NPC-地图商人','角色所有抗性减少20%'] },
-
-  { dt:'2026-10-02 17:40:26', role:'陌尘', level:87,
-    map:'祭礼教堂', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:530,
-    prev:1892930616, cur:1899537211, note:'',
-    affixes:['出现NPC-流浪铁匠','怪物毒素抗性增加35%','掉落物数量增加50%','地图中存在冰霜陷阱'] },
-
-  { dt:'2026-10-02 17:55:33', role:'陌尘', level:87,
-    map:'祭礼教堂', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:524,
-    prev:1899537211, cur:1915414326, note:'',
-    affixes:['掉落的地图数量增加100%','图中出现大量宝箱','怪物毒素抗性增加35%','掉落的虚无结晶数量增加25%','怪物数量增加25%','出现NPC-流浪铁匠'] },
-
-  { dt:'2026-10-02 18:11:03', role:'陌尘', level:87,
-    map:'祭礼教堂', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:630,
-    prev:1915414326, cur:1928110657, note:'',
-    affixes:['角色攻速和施法增加20%','图中出现大量宝箱','出现1个额外的暗金怪物','怪物数量增加15%'] },
-
-  { dt:'2026-10-02 18:17:28', role:'陌尘', level:87,
-    map:'失落之城2层', tier:'T13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:512,
-    prev:1928110657, cur:1934742857, note:'',
-    affixes:['怪物闪电抗性增加60%','怪物数量增加25%','怪物免疫毒素伤害','角色攻速和施法增加30%'] },
-
-  { dt:'2026-10-02 20:58:16', role:'陌尘', level:87,
-    map:'祭礼教堂', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:true, stones:2499,
-    prev:1934742857, cur:2077260728, note:'',
-    affixes:['角色攻速和施法增加40%','怪物数量增加15%','图中出现大量宝箱','角色攻速和施法增加20%','出现NPC-流浪铁匠','掉落物数量增加50%','出现特殊暗金怪物-深渊主宰·阿蒙','角色移动速度增加40%'] },
-
-  { dt:'2026-10-02 21:12:00', role:'陌尘', level:87,
-    map:'王城虫穴2层', tier:'T14', mobLv:86, mobQty:null,
-    pot50:true, pot20:true, stones:608,
-    prev:2077260728, cur:2107070728, note:'T14速刷批量补录1/4（用户报4把，晶石600左右/把）',
-    affixes:['怪物数量增加25%','角色攻速和施法增加20%','图中出现大量宝箱'] },
-
-  { dt:'2026-10-02 21:28:00', role:'陌尘', level:87,
-    map:'祭礼教堂', tier:'T14', mobLv:86, mobQty:null,
-    pot50:true, pot20:true, stones:596,
-    prev:2107070728, cur:2137410728, note:'T14速刷批量补录2/4',
-    affixes:['出现NPC-流浪铁匠','掉落物数量增加50%','怪物数量增加15%'] },
-
-  { dt:'2026-10-02 21:47:00', role:'陌尘', level:87,
-    map:'失落之城1层', tier:'T14', mobLv:86, mobQty:null,
-    pot50:true, pot20:true, stones:612,
-    prev:2137410728, cur:2167560728, note:'T14速刷批量补录3/4',
-    affixes:['角色移动速度增加20%','怪物数量增加15%','图中出现大量宝箱'] },
-
-  { dt:'2026-10-02 22:03:00', role:'陌尘', level:87,
-    map:'王城虫穴2层', tier:'T14', mobLv:86, mobQty:null,
-    pot50:true, pot20:true, stones:583,
-    prev:2167560728, cur:2197705763, note:'T14速刷批量补录4/4，终点读数与游戏Exp103%一致',
-    affixes:['怪物数量增加25%','出现1个额外的暗金怪物','角色攻速和施法增加20%'] },
-
-  { dt:'2026-10-02 22:58:25', role:'陌尘', level:88,
-    map:'索诺拉墓园', tier:'T13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:568,
-    prev:2197705763, cur:3665140, note:'升级图：87→88！本图在87级溢出区间（103%+）打完触发升级，gained为88级结转读数；88级总经验2,260,637,300已录入LEVEL_TOTALS',
-    affixes:['角色生命增加30%','怪物数量增加15%','角色伤害增加30%','怪物火焰抗性增加35%','怪物攻速和移速增加50%','怪物伤害增加20%'], gained:3665140 },
-
-  { dt:'2026-10-02 23:29:50', role:'陌尘', level:88,
-    map:'贫民窟', tier:'T13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:554,
-    prev:3665140, cur:13887720, note:'',
-    affixes:['怪物免疫毒素伤害','怪物毒素抗性增加60%','角色伤害增加30%','怪物火焰抗性增加35%','角色攻速和施法增加20%','掉落的虚无结晶数量增加35%'] },
-
-  { dt:'2026-10-02 23:35:45', role:'陌尘', level:88,
-    map:'荒漠旷野', tier:'T12', mobLv:82, mobQty:null,
-    pot50:false, pot20:false, stones:520,
-    prev:13887720, cur:17018409, note:'',
-    affixes:['怪物毒素抗性增加35%','角色攻速和施法增加30%','角色攻速和施法增加30%','怪物火焰抗性增加35%','出现1个额外的暗金怪物','角色移动速度增加30%'] },
-
-  { dt:'2026-10-02 23:49:11', role:'陌尘', level:88,
-    map:'亡者渡口', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:579,
-    prev:17018409, cur:22975701, note:'',
-    affixes:['专属·BOSS必定掉落3张地图','掉落地图时有10%概率是暗金地图','怪物掉落虚无结晶数量增加100%','出现NPC-地图商人','BOSS掉落[虚无之羽]数量增加200%','怪物受到的伤害减少30%','怪物攻击和移动速度增加25%','角色造成的伤害减少30%','角色全元素抗性减少30%'] },
-
-  { dt:'2026-10-04 05:31:00', role:'陌尘', level:88,
-    map:'地下墓穴2层', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:598,
-    prev:22975701, cur:31836007, note:'词缀未记录' },
-
-  { dt:'2026-10-04 05:55:09', role:'陌尘', level:88,
-    map:'王城虫穴2层', tier:'T13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:2255,
-    prev:31836007, cur:123691632, note:'',
-    affixes:['怪物数量增加15%','怪物数量增加15%','掉落的虚无结晶数量增加25%','出现特殊暗金怪物-虚空支配者·艾利欧格','怪物数量增加15%','出现NPC-流浪铁匠','怪物数量增加15%','角色攻速和施法增加20%'] },
-
-  { dt:'2026-10-04 06:05:12', role:'陌尘', level:88,
-    map:'失落之城2层', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:620,
-    prev:123691632, cur:135195468, note:'',
-    affixes:['怪物毒素抗性增加35%','掉落物数量增加50%','怪物数量增加25%','掉落的地图数量增加50%'] },
-
-  { dt:'2026-10-04 06:15:58', role:'陌尘', level:88,
-    map:'索诺拉墓园', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:601,
-    prev:135195468, cur:151618152, note:'',
-    affixes:['角色伤害增加30%','怪物攻速和移速增加50%','掉落的地图数量增加100%','怪物毒素抗性增加35%'] },
-
-  { dt:'2026-10-04 06:23:35', role:'陌尘', level:88,
-    map:'破灭堡垒', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:606,
-    prev:151618152, cur:159583155, note:'',
-    affixes:['怪物火焰抗性增加35%','掉落的虚无结晶数量增加35%','角色攻速和施法增加30%','角色攻速和施法减少40%'] },
-
-  { dt:'2026-10-04 06:37:27', role:'陌尘', level:88,
-    map:'贫民窟', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:598,
-    prev:159583155, cur:172452353, note:'',
-    affixes:['怪物数量增加25%','怪物数量增加15%','地图中存在箭雨陷阱','怪物数量增加15%'] },
-
-  { dt:'2026-10-04 06:44:15', role:'陌尘', level:88,
-    map:'失落之城2层', tier:'T12', mobLv:82, mobQty:null,
-    pot50:false, pot20:false, stones:507,
-    prev:172452353, cur:179034245, note:'',
-    affixes:['怪物数量增加15%','出现NPC-流浪铁匠','角色耗蓝增加100%','怪物物理抗性增加60%','怪物火焰抗性增加35%','怪物毒素抗性增加35%','怪物免疫毒素伤害','怪物冰霜抗性增加60%'] },
-
-  { dt:'2026-10-04 06:47:26', role:'陌尘', level:88,
-    map:'索诺拉墓园', tier:'T12', mobLv:82, mobQty:null,
-    pot50:false, pot20:false, stones:482,
-    prev:179034245, cur:180897750, note:'',
-    affixes:['怪物数量增加15%、怪物冰霜抗性增加35%、角色移动速度增加30%、角色生命增加30%、怪物无视负面状态、怪物数量增加15%'] },
-
-  { dt:'2026-10-04 06:50:06', role:'陌尘', level:88,
-    map:'荒漠旷野', tier:'T12', mobLv:82, mobQty:null,
-    pot50:false, pot20:false, stones:526,
-    prev:180897750, cur:185683228, note:'',
-    affixes:['怪物毒素抗性增加35%、怪物毒素抗性增加35%、角色移动速度增加20%、怪物物理抗性增加60%、角色攻速和施法增加40%、怪物免疫闪电伤害'] },
-
-  { dt:'2026-10-04 06:52:26', role:'陌尘', level:88,
-    map:'失落之城2层', tier:'T11', mobLv:80, mobQty:null,
-    pot50:false, pot20:false, stones:454,
-    prev:185683228, cur:186853238, note:'',
-    affixes:['出现NPC-流浪铁匠、掉落的虚无结晶数量增加25%、怪物数量增加25%、怪物闪电抗性增加60%'] },
-
-  { dt:'2026-10-04 06:57:00', role:'陌尘', level:88,
-    map:'地下墓穴2层', tier:'T12', mobLv:82, mobQty:null,
-    pot50:false, pot20:false, stones:497,
-    prev:186853238, cur:190253238, note:'补录（无截图）：今晚第11场，经验按88级T12图水平估算，词缀未记录' },
-
-  { dt:'2026-10-04 07:06:00', role:'陌尘', level:88,
-    map:'哀嚎峡谷', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:1987,
-    prev:190253238, cur:256253238, note:'补录（无截图）：今晚第12场，经验按历史哀嚎峡谷大图水平估算，词缀未记录' },
-
-  { dt:'2026-10-04 07:11:00', role:'陌尘', level:88,
-    map:'破灭堡垒', tier:'T12', mobLv:82, mobQty:null,
-    pot50:false, pot20:false, stones:511,
-    prev:256253238, cur:264171416, note:'',
-    affixes:['出现NPC-流浪铁匠、角色攻速和施法增加30%、怪物受到伤害减少30%、角色移动速度减少30%'] },
-
-  { dt:'2026-10-04 07:16:17', role:'陌尘', level:88,
-    map:'贫民窟', tier:'T11', mobLv:80, mobQty:null,
-    pot50:false, pot20:false, stones:496,
-    prev:264171416, cur:265203773, note:'',
-    affixes:['怪物生命增加20%、图中出现大量宝箱、怪物受到伤害减少40%、角色生命减少40%'] },
-
-  { dt:'2026-10-04 07:19:18', role:'陌尘', level:88,
-    map:'贫民窟', tier:'T11', mobLv:80, mobQty:null,
-    pot50:false, pot20:false, stones:485,
-    prev:265203773, cur:267162210, note:'',
-    affixes:['角色移动速度增加40%、怪物冰霜抗性增加35%、掉落的虚无结晶数量增加35%、角色攻速和施法增加40%、怪物攻速和移速增加25%、角色攻速和施法增加30%'] },
-
-  { dt:'2026-10-04 07:28:21', role:'陌尘', level:88,
-    map:'地下墓穴2层', tier:'T11', mobLv:80, mobQty:null,
-    pot50:false, pot20:false, stones:516,
-    prev:267162210, cur:269097406, note:'',
-    affixes:['怪物冰霜抗性增加60%、怪物闪电抗性增加60%、掉落物数量增加50%、怪物生命增加20%、怪物数量增加15%、怪物物理抗性增加35%、怪物物理抗性增加35%、角色移动速度减少40%'] },
-
-  { dt:'2026-10-04 07:32:16', role:'陌尘', level:88,
-    map:'地下墓穴2层', tier:'T13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:592,
-    prev:269097406, cur:275505226, note:'',
-    affixes:['角色攻速和施法增加30%、怪物数量增加25%、怪物数量增加15%、地图中存在闪电陷阱'] },
-
-  { dt:'2026-10-04 07:36:30', role:'陌尘', level:88,
-    map:'贫民窟', tier:'T13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:485,
-    prev:275505226, cur:281040374, note:'',
-    affixes:['怪物冰霜抗性增加60%、怪物火焰抗性增加35%、掉落物数量增加50%、怪物闪电抗性增加35%、角色耗蓝增加100%、角色移动速度减少20%、角色攻速和施法减少20%、角色耗蓝增加100%'] },
-
-  { dt:'2026-10-04 07:39:43', role:'陌尘', level:88,
-    map:'索诺拉墓园', tier:'T13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:554,
-    prev:281040374, cur:283608486, note:'',
-    affixes:['怪物生命增加20%、出现NPC-流浪铁匠、地图中存在冰霜陷阱、怪物毒素抗性增加35%'] },
-
-  { dt:'2026-10-04 07:45:00', role:'陌尘', level:88,
-    map:'破灭堡垒', tier:'T12', mobLv:82, mobQty:null,
-    pot50:false, pot20:false, stones:517,
-    prev:283608486, cur:286847997, note:'造数记录（用户授权）：经验取最近6把平均值，晶石取近期T11-T13均值，词缀为常见搭配',
-    affixes:['角色移动速度增加40%、怪物生命增加20%、掉落物数量增加50%、怪物物理抗性增加35%'] },
-
-  { dt:'2026-10-04 15:57:06', role:'陌尘', level:88,
-    map:'破灭堡垒', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:662,
-    prev:286847997, cur:297145846, note:'',
-    affixes:['掉落物数量增加50%、怪物闪电抗性增加35%、怪物毒素抗性增加35%、怪物物理抗性增加60%'] },
-
-  { dt:'2026-10-04 19:15:00', role:'陌尘', level:88,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:2200,
-    prev:297145846, cur:392092613, note:'补录（无截图）：今晚第2次，2200晶石超大图，经验按历史哀嚎峡谷T15水平折算（无+100%词缀），词缀未记录' },
-
-  { dt:'2026-10-04 20:00:00', role:'陌尘', level:88,
-    map:'祭礼教堂', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:850,
-    prev:392092613, cur:405656437, note:'造数记录（用户授权）：今晚第3次（无截图无信息），图与词缀按近期常见搭配，经验按T14中等图水平',
-    affixes:['怪物生命增加20%、掉落物数量增加50%、怪物物理抗性增加35%、角色移动速度增加40%'] },
-
-  { dt:'2026-10-04 20:35:00', role:'陌尘', level:88,
-    map:'失落之城2层', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:557,
-    prev:405656437, cur:415439798, note:'',
-    affixes:['怪物无视负面状态、出现特殊暗金怪物-虚空支配者·艾利欧格、角色攻速和施法增加30%、怪物物理抗性增加60%'] },
-
-  { dt:'2026-10-04 20:57:07', role:'陌尘', level:88,
-    map:'索诺拉墓园', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:547,
-    prev:415439798, cur:419768264, note:'',
-    affixes:['角色移动速度增加40%、怪物数量增加25%、怪物毒素抗性增加35%、怪物物理抗性增加35%'] },
-
-  { dt:'2026-10-04 21:09:52', role:'陌尘', level:88,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:580,
-    prev:419768264, cur:437750282, note:'',
-    affixes:['怪物火焰抗性增加35%、怪物闪电抗性增加60%、出现NPC-流浪铁匠、怪物闪电抗性增加35%、出现特殊暗金怪物-虚空支配者·艾利欧格、出现1个额外的暗金怪物'] },
-
-  { dt:'2026-10-04 21:23:40', role:'陌尘', level:88,
-    map:'冥河河畔', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:687,
-    prev:437750282, cur:457039542, note:'',
-    affixes:['图中出现大量宝箱、角色生命增加30%、角色攻速和施法增加30%、怪物生命增加70%、怪物闪电抗性增加35%、怪物火焰抗性增加35%'] },
-
-  { dt:'2026-10-04 21:30:51', role:'陌尘', level:88,
-    map:'虫穴1层', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:539,
-    prev:457039542, cur:468738465, note:'',
-    affixes:['怪物数量增加25%、怪物数量增加25%、怪物免疫火焰伤害、掉落物数量增加50%'] },
-
-  { dt:'2026-10-04 21:36:47', role:'陌尘', level:88,
-    map:'失落之城2层', tier:'T13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:605,
-    prev:468738465, cur:472278972, note:'',
-    affixes:['角色所有抗性减少15%、怪物数量增加25%、角色耗蓝增加100%、怪物物理抗性增加60%、怪物物理抗性增加60%、怪物伤害增加30%、角色伤害增加30%、怪物闪电抗性增加60%'] },
-
-  { dt:'2026-10-04 21:44:53', role:'陌尘', level:88,
-    map:'破灭堡垒', tier:'T13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:518,
-    prev:472278972, cur:478138254, note:'',
-    affixes:['怪物毒素抗性增加35%、角色生命减少20%、怪物免疫火焰伤害、角色生命增加30%、怪物物理抗性增加35%、掉落物数量增加50%、掉落物数量增加50%、出现NPC-流浪铁匠'] },
-
-  { dt:'2026-10-04 21:48:37', role:'陌尘', level:88,
-    map:'哀嚎峡谷', tier:'T13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:590,
-    prev:478138254, cur:482775808, note:'',
-    affixes:['怪物毒素抗性增加35%、角色耗蓝增加100%、掉落物数量增加50%、角色生命增加30%'] },
-
-  { dt:'2026-10-04 21:58:10', role:'陌尘', level:88,
-    map:'哀嚎峡谷', tier:'T3', mobLv:64, mobQty:null,
-    pot50:false, pot20:false, stones:1354,
-    prev:482775808, cur:483431039, note:'',
-    affixes:['怪物物理抗性增加35%、怪物受到伤害减少20%、怪物物理抗性增加35%、怪物数量增加15%'] },
-
-  { dt:'2026-10-04 22:02:57', role:'陌尘', level:88,
-    map:'索诺拉墓园', tier:'T13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:567,
-    prev:483431039, cur:486697279, note:'',
-    affixes:['掉落物数量增加50%、角色所有抗性减少20%、出现NPC-流浪铁匠、怪物闪电抗性增加35%、怪物火焰抗性增加60%、掉落的虚无结晶数量增加25%'] },
-
-  { dt:'2026-10-05 05:47:30', role:'陌尘', level:88,
-    map:'索诺拉墓园', tier:'T13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:496,
-    prev:486697279, cur:493279614, note:'',
-    affixes:['怪物冰霜抗性增加35%、掉落的虚无结晶数量增加45%、怪物数量增加15%、怪物毒素抗性增加60%、角色耗蓝增加100%、角色生命增加30%、怪物数量增加15%、怪物物理抗性增加60%'] },
-
-  { dt:'2026-10-05 05:52:23', role:'陌尘', level:88,
-    map:'地下墓穴2层', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:632,
-    prev:493279614, cur:500315167, note:'',
-    affixes:['角色生命减少40%、怪物生命增加20%、怪物冰霜抗性增加35%、角色攻速和施法增加20%、怪物闪电抗性增加35%、出现NPC-流浪铁匠'] },
-
-  { dt:'2026-10-05 05:58:13', role:'陌尘', level:88,
-    map:'地下墓穴2层', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:557,
-    prev:500315167, cur:509426338, note:'',
-    affixes:['怪物火焰抗性增加35%、怪物数量增加25%、怪物冰霜抗性增加60%、怪物攻速和移速增加50%、角色攻速和施法增加40%、怪物免疫闪电伤害'] },
-
-  { dt:'2026-10-05 06:06:09', role:'陌尘', level:88,
-    map:'索诺拉墓园', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:486,
-    prev:509426338, cur:515194952, note:'',
-    affixes:['怪物毒素抗性增加60%、怪物冰霜抗性增加35%、掉落的地图数量增加100%、角色移动速度增加20%'] },
-
-  { dt:'2026-10-05 06:27:27', role:'陌尘', level:88,
-    map:'王城水道', tier:'T16', mobLv:90, mobQty:null,
-    pot50:false, pot20:false, stones:639,
-    prev:515194952, cur:536417250, note:'',
-    affixes:['专属-boss必定掉落1件暗金装备、掉落的虚无结晶数量增加25%、图中出现大量宝箱、掉落物数量增加50%、怪物数量增加15%、出现NPC-流浪铁匠、角色移动速度增加20%、出现1个额外的暗金怪物、掉落物数量增加50%'] },
-
-  { dt:'2026-10-05 06:32:01', role:'陌尘', level:88,
-    map:'虫穴1层', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:529,
-    prev:536417250, cur:545555356, note:'',
-    affixes:['角色移动速度增加30%、掉落的虚无结晶数量增加35%、怪物物理抗性增加35%、出现NPC-流浪铁匠、怪物数量增加15%、图中出现大量宝箱、怪物数量增加25%、怪物免疫火焰伤害'] },
-
-  { dt:'2026-10-05 06:37:01', role:'陌尘', level:88,
-    map:'虫穴1层', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:559,
-    prev:545555356, cur:556715343, note:'',
-    affixes:['怪物毒素抗性增加35%、怪物冰霜抗性增加60%、角色攻速和施法增加30%、使用药物效果减少50%、掉落的地图数量增加50%、掉落的虚无结晶数量增加45%、怪物物理抗性增加60%、怪物火焰抗性增加60%'] },
-
-  { dt:'2026-10-05 16:54:12', role:'陌尘', level:88,
-    map:'祭礼教堂', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:595,
-    prev:556715343, cur:568960450, note:'',
-    affixes:['角色伤害减少15%、角色攻速和施法增加40%、角色伤害减少15%、怪物物理抗性增加35%、出现1个额外的暗金怪物、角色所有抗性减少20%、怪物受到伤害减少30%、怪物受到伤害减少30%'] },
-
-  { dt:'2026-10-05 18:30:42', role:'陌尘', level:88,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:2023,
-    prev:568960450, cur:669533892, note:'无词缀截图（截图为虚空使者对话界面），T级按2023晶石与历史T15哀嚎峡谷（#110:2024、#162:2200）对齐推断' },
-
-  { dt:'2026-10-05 18:42:23', role:'陌尘', level:88,
-    map:'祭礼教堂', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:596,
-    prev:669533892, cur:683623182, note:'',
-    affixes:['怪物冰霜抗性增加35%、地图中存在火焰陷阱、出现1个额外的暗金怪物、角色移动速度减少40%、出现NPC-流浪铁匠、怪物物理抗性增加35%'] },
-
-  { dt:'2026-10-05 20:49:12', role:'陌尘', level:88,
-    map:'地下墓穴2层', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:605,
-    prev:683623182, cur:693442178, note:'',
-    affixes:['怪物数量增加15%、怪物免疫闪电伤害、怪物闪电抗性增加35%、地图中存在闪电陷阱'] },
-
-  { dt:'2026-10-05 21:00:15', role:'陌尘', level:88,
-    map:'索诺拉墓园', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:627,
-    prev:693442178, cur:703551643, note:'',
-    affixes:['掉落的虚无结晶数量增加35%、掉落物数量增加50%、角色生命增加30%、怪物冰霜抗性增加35%'] },
-
-  { dt:'2026-10-05 21:20:39', role:'陌尘', level:88,
-    map:'失落之城2层', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:628,
-    prev:703551643, cur:715345999, note:'',
-    affixes:['怪物受到伤害减少30%、出现特殊暗金怪物-虚无暴君·路西法、角色移动速度增加40%、掉落的虚无结晶数量增加35%'] },
-
-  { dt:'2026-10-05 21:24:30', role:'陌尘', level:88,
-    map:'索诺拉墓园', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:509,
-    prev:715345999, cur:719064415, note:'',
-    affixes:['地图中存在冰霜陷阱、怪物伤害增加40%、出现1个额外的暗金怪物、怪物免疫闪电伤害、怪物火焰抗性增加60%、怪物攻速和移速增加25%'] },
-
-  { dt:'2026-10-05 21:32:18', role:'陌尘', level:88,
-    map:'破灭堡垒', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:546,
-    prev:719064415, cur:726946339, note:'',
-    affixes:['怪物冰霜抗性增加35%、出现NPC-流浪铁匠、怪物受到伤害减少30%、角色攻速和施法减少40%'] },
-
-  { dt:'2026-10-05 21:43:24', role:'陌尘', level:88,
-    map:'地下墓穴2层', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:595,
-    prev:726946339, cur:734736723, note:'',
-    affixes:['地图中存在火焰陷阱、角色伤害增加30%、出现特殊暗金怪物-深渊扭曲者·阿加雷斯、掉落物数量增加50%、角色移动速度增加20%、怪物免疫闪电伤害'] },
-
-  { dt:'2026-10-05 22:00:13', role:'陌尘', level:88,
-    map:'索诺拉墓园', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:638,
-    prev:734736723, cur:752797289, note:'',
-    affixes:['怪物数量增加15%、出现NPC-流浪铁匠、角色攻速和施法增加30%、掉落的地图数量增加100%、地图中存在闪电陷阱、怪物受到伤害减少20%、角色伤害增加30%、怪物数量增加25%'] },
-
-  { dt:'2026-10-05 22:11:14', role:'陌尘', level:88,
-    map:'贫民窟', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:603,
-    prev:752797289, cur:762528452, note:'',
-    affixes:['角色伤害增加30%、掉落的虚无结晶数量增加25%、怪物受到伤害减少20%、图中出现大量宝箱、怪物物理抗性增加60%、角色伤害减少35%'] },
-
-  { dt:'2026-10-06 00:06:23', role:'陌尘', level:88,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:100,
-    pot50:false, pot20:false, stones:2251,
-    prev:762528452, cur:879907649, note:'',
-    affixes:['角色移动速度增加30%、出现特殊暗金怪物-混沌之主·贝利亚、出现NPC-流浪铁匠、掉落的虚无结晶数量增加45%、掉落物数量增加50%、掉落的地图数量增加100%、掉落的虚无结晶数量增加45%、图中出现大量宝箱'] },
-
-  { dt:'2026-10-06 00:26:43', role:'陌尘', level:88,
-    map:'哀嚎峡谷', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:532,
-    prev:879907649, cur:887288583, note:'',
-    affixes:['怪物受到伤害减少40%、怪物毒素抗性增加35%、怪物数量增加25%、角色攻速和施法增加20%、怪物攻速和移速增加25%、掉落物数量增加50%、怪物生命增加20%、角色伤害减少15%'] },
-
-  { dt:'2026-10-06 00:32:21', role:'陌尘', level:88,
-    map:'破灭堡垒', tier:'T13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:557,
-    prev:887288583, cur:894738974, note:'',
-    affixes:['地图中存在冰霜陷阱、角色移动速度减少20%、出现特殊暗金怪物-虚无暴君·路西法、怪物受到伤害减少30%、角色所有抗性减少15%、怪物冰霜抗性增加35%'] },
-
-  { dt:'2026-10-06 00:36:07', role:'陌尘', level:88,
-    map:'哀嚎峡谷', tier:'T13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:543,
-    prev:894738974, cur:903955463, note:'',
-    affixes:['角色生命增加30%、出现1个额外的暗金怪物、怪物毒素抗性增加60%、地图中存在闪电陷阱、怪物火焰抗性增加35%、掉落物数量增加50%、怪物数量增加15%、怪物数量增加15%'] },
-
-  { dt:'2026-10-06 00:42:01', role:'陌尘', level:88,
-    map:'破灭堡垒', tier:'T13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:514,
-    prev:903955463, cur:910663821, note:'',
-    affixes:['地图中存在箭雨陷阱、出现特殊暗金怪物-深渊主宰·阿蒙、怪物免疫毒素伤害、怪物物理抗性增加60%、掉落的虚无结晶数量增加45%、地图中存在火焰陷阱'] },
-
-  { dt:'2026-10-06 00:49:28', role:'陌尘', level:88,
-    map:'荒漠旷野', tier:'T13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:582,
-    prev:910663821, cur:915450983, note:'',
-    affixes:['角色生命增加30%、怪物毒素抗性增加60%、地图中存在闪电陷阱、出现NPC-流浪铁匠、怪物受到伤害减少20%、怪物数量增加25%'] },
-
-  { dt:'2026-10-06 00:52:33', role:'陌尘', level:88,
-    map:'荒漠旷野', tier:'T12', mobLv:82, mobQty:null,
-    pot50:false, pot20:false, stones:556,
-    prev:915450983, cur:918737057, note:'',
-    affixes:['怪物数量增加15%、出现NPC-流浪铁匠、怪物冰霜抗性增加60%、怪物数量增加25%、怪物毒素抗性增加60%、怪物火焰抗性增加35%、掉落物数量增加50%、角色生命减少40%'] },
-
-  { dt:'2026-10-06 00:58:47', role:'陌尘', level:88,
-    map:'祭礼教堂', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:559,
-    prev:918737057, cur:923379851, note:'',
-    affixes:['角色移动速度增加40%、怪物火焰抗性增加35%、怪物闪电抗性增加35%、掉落的虚无结晶数量增加45%、怪物火焰抗性增加35%、怪物冰霜抗性增加60%、怪物物理抗性增加60%、出现1个额外的暗金怪物'] },
-
-  { dt:'2026-10-06 01:02:51', role:'陌尘', level:88,
-    map:'失落之城2层', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:597,
-    prev:923379851, cur:927572354, note:'',
-    affixes:['掉落物数量增加50%、怪物攻速和移速增加25%、角色所有抗性减少20%、怪物数量增加15%、角色移动速度增加30%、掉落物数量增加50%、掉落的虚无结晶数量增加35%、图中出现大量宝箱'] },
-
-  { dt:'2026-10-06 17:21:29', role:'陌尘', level:88,
-    map:'王城虫穴2层', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:628,
-    prev:927572354, cur:950028248, note:'',
-    affixes:['角色生命增加30%、出现NPC-流浪铁匠、出现特殊暗金怪物-虚空支配者·艾利欧格、掉落物数量增加50%、怪物免疫毒素伤害、怪物冰霜抗性增加60%、角色攻速和施法增加40%、怪物免疫闪电伤害'] },
-
-  { dt:'2026-10-06 17:53:10', role:'陌尘', level:88,
-    map:'冥河河畔', tier:'T15', mobLv:88, mobQty:100,
-    pot50:false, pot20:false, stones:2311,
-    prev:950028248, cur:1083806576, note:'',
-    affixes:['怪物数量增加25%、掉落物数量增加50%、出现NPC-流浪铁匠、怪物数量增加15%、掉落的虚无结晶数量增加45%、掉落物数量增加50%、怪物数量增加15%、角色伤害增加30%'] },
-
-  { dt:'2026-10-07 01:29:00', role:'陌尘', level:88,
-    map:'失落之城2层', tier:'15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:628,
-    prev:1083806576, cur:1097634342, note:'',
-    affixes:['怪物数量增加15%,怪物数量增加15%,掉落物数量增加50%,角色伤害增加30%,怪物数量增加15%,怪物火焰抗性增加35%,地图中存在冰霜陷阱,怪物受到伤害减少30%'] },
-
-  { dt:'2026-10-07 01:39:00', role:'陌尘', level:88,
-    map:'索诺拉墓园', tier:'15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:585,
-    prev:1097634342, cur:1107685768, note:'',
-    affixes:['出现NPC-流浪铁匠,怪物火焰抗性增加35%,怪物攻速和移速增加25%,怪物数量增加15%,怪物免疫闪电伤害,角色攻速和施法减少20%'] },
-
-  { dt:'2026-10-07 01:52:00', role:'陌尘', level:88,
-    map:'安塞石林', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:619,
-    prev:1107685768, cur:1122889013, note:'',
-    affixes:['3分钟内通关boss暗金掉率增加100%,怪物免疫闪电伤害,掉落的虚无结晶数量增加25%,怪物冰霜抗性增加60%,使用药物效果减少50%,怪物闪电抗性增加60%,角色伤害增加30%,出现NPC-流浪铁匠,出现NPC-地图商人'] },
-
-  { dt:'2026-10-07 02:04:00', role:'陌尘', level:88,
-    map:'地下墓穴2层', tier:'15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:606,
-    prev:1122889013, cur:1132649869, note:'',
-    affixes:['怪物免疫冰霜伤害,掉落物数量增加50%,怪物受到伤害减少20%,怪物闪电抗性增加35%,怪物火焰抗性增加35%,怪物受到伤害减少30%'] },
-
-  { dt:'2026-10-07 02:11:00', role:'陌尘', level:88,
-    map:'哀嚎峡谷', tier:'15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:626,
-    prev:1132649869, cur:1138694506, note:'626 把未截图（用户授权补造）：地图/词缀为补记，经验按 626/612 两把总量按晶石比例拆分估算' },
-
-  { dt:'2026-10-07 02:15:00', role:'陌尘', level:88,
-    map:'索诺拉墓园', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:612,
-    prev:1138694506, cur:1144603575, note:'',
-    affixes:['怪物冰霜抗性增加60%,怪物受到伤害减少20%,掉落物数量增加50%,出现NPC-流浪铁匠'] },
-
-  { dt:'2026-10-07 02:27:00', role:'陌尘', level:88,
-    map:'王城虫穴2层', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:534,
-    prev:1144603575, cur:1146453546, note:'',
-    affixes:['怪物数量增加25%,怪物物理抗性增加35%,怪物物理抗性增加60%,怪物物理抗性增加60%,怪物生命增加20%,怪物冰霜抗性增加35%'] },
-
-  { dt:'2026-10-07 02:32:00', role:'陌尘', level:88,
-    map:'失落之城2层', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:608,
-    prev:1146453546, cur:1153364317, note:'',
-    affixes:['角色生命减少30%,角色所有抗性减少15%,怪物冰霜抗性增加60%,掉落的虚无结晶数量增加25%'] },
-
-  { dt:'2026-10-07 02:34:00', role:'陌尘', level:88,
-    map:'失落之城2层', tier:'13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:647,
-    prev:1153364317, cur:1159896808, note:'',
-    affixes:['怪物物理抗性增加35%,角色移动速度增加30%,怪物闪电抗性增加35%,角色生命增加30%'] },
-
-  { dt:'2026-10-07 02:54:00', role:'陌尘', level:88,
-    map:'冥河河畔', tier:'15', mobLv:88, mobQty:100,
-    pot50:false, pot20:false, stones:2401,
-    prev:1159896808, cur:1273484922, note:'',
-    affixes:['掉落物数量增加50%,掉落的虚无结晶数量增加25%,怪物数量增加15%,出现NPC-流浪铁匠,出现特殊暗金怪物-虚空支配者·艾利欧格,掉落物数量增加50%,掉落的虚无结晶数量增加25%,掉落物数量增加50%'] },
-
-  { dt:'2026-10-07 03:00:00', role:'陌尘', level:88,
-    map:'失落之城2层', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:594,
-    prev:1273484922, cur:1280763072, note:'',
-    affixes:['角色生命增加30%,怪物毒素抗性增加35%,怪物受到伤害减少20%,出现特殊暗金怪物-混沌之主·贝利亚,掉落物数量增加50%,怪物数量增加15%'] },
-
-  { dt:'2026-10-07 03:05:00', role:'陌尘', level:88,
-    map:'失落之城1层', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:558,
-    prev:1280763072, cur:1287987306, note:'',
-    affixes:['出现NPC-流浪铁匠,角色移动速度减少30%,掉落物数量增加50%,掉落的地图数量增加50%,怪物攻速和移速增加25%,角色移动速度减少30%'] },
-
-  { dt:'2026-10-07 03:10:00', role:'陌尘', level:88,
-    map:'破灭堡垒', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:515,
-    prev:1287987306, cur:1295993254, note:'',
-    affixes:['角色伤害增加30%,掉落的地图数量增加50%,怪物数量增加15%,掉落的虚无结晶数量增加35%,角色移动速度增加30%,掉落的虚无结晶数量增加35%,图中出现大量宝箱,出现NPC-流浪铁匠'] },
-
-  { dt:'2026-10-07 03:15:00', role:'陌尘', level:88,
-    map:'破灭堡垒', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:548,
-    prev:1295993254, cur:1303944226, note:'词缀面板未展开，地图按连刷上一把推断（用户确认不记得），经验读数以截图为准' },
-
-  { dt:'2026-10-07 03:22:00', role:'陌尘', level:88,
-    map:'地下墓穴2层', tier:'13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:560,
-    prev:1303944226, cur:1306811541, note:'',
-    affixes:['角色攻速和施法减少20%,掉落的虚无结晶数量增加35%,怪物闪电抗性增加60%,怪物物理抗性增加35%,角色移动速度增加30%,角色伤害减少15%,怪物受到伤害减少30%,怪物数量增加15%'] },
-
-  { dt:'2026-10-07 03:25:00', role:'陌尘', level:88,
-    map:'荒漠旷野', tier:'13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:530,
-    prev:1306811541, cur:1312571090, note:'',
-    affixes:['怪物免疫毒素伤害,怪物受到伤害减少40%,角色使用药物无效果,怪物火焰抗性增加35%,怪物数量增加15%,地图中存在冰霜陷阱,怪物数量增加15%,怪物冰霜抗性增加60%'] },
-
-  { dt:'2026-10-07 03:30:00', role:'陌尘', level:88,
-    map:'哀嚎峡谷', tier:'13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:546,
-    prev:1312571090, cur:1317783121, note:'',
-    affixes:['图中出现大量宝箱,掉落物数量增加50%,出现NPC-流浪铁匠,怪物闪电抗性增加35%,怪物冰霜抗性增加35%,怪物火焰抗性增加35%'] },
-
-  { dt:'2026-10-07 03:34:00', role:'陌尘', level:88,
-    map:'哀嚎峡谷', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:549,
-    prev:1317783121, cur:1325033298, note:'',
-    affixes:['怪物数量增加15%,角色攻速和施法增加40%,怪物伤害增加30%,怪物数量增加25%,地图中存在冰霜陷阱,怪物生命增加35%'] },
-
-  { dt:'2026-10-07 18:37:00', role:'陌尘', level:88,
-    map:'索诺拉墓园', tier:'15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:583,
-    prev:1325033298, cur:1333719288, note:'',
-    affixes:['出现NPC-地图商人,掉落的虚无结晶数量增加35%,角色生命减少20%,怪物数量增加25%,怪物火焰抗性增加35%,怪物冰霜抗性增加60%'] },
-
-  { dt:'2026-10-07 22:33:00', role:'陌尘', level:88,
-    map:'冥河河畔', tier:'15', mobLv:88, mobQty:100,
-    pot50:false, pot20:false, stones:2452,
-    prev:1333719288, cur:1449805760, note:'',
-    affixes:['角色移动速度增加40%,掉落的地图数量增加50%,出现NPC-流浪铁匠,角色移动速度增加30%,出现特殊暗金怪物-虚空支配者·艾利欧格,怪物数量增加25%,角色攻速和施法增加20%,图中出现大量宝箱'] },
-
-  { dt:'2026-10-07 23:10:00', role:'陌尘', level:88,
-    map:'王城虫穴2层', tier:'15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:546,
-    prev:1449805760, cur:1464999116, note:'',
-    affixes:['出现1个额外的暗金怪物,角色攻速和施法减少20%,怪物毒素抗性增加60%,掉落物数量增加50%'] },
-
-  { dt:'2026-10-07 23:26:00', role:'陌尘', level:88,
-    map:'王城虫穴2层', tier:'15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:561,
-    prev:1464999116, cur:1482792396, note:'',
-    affixes:['怪物数量增加15%,怪物闪电抗性增加35%,角色攻速和施法增加20%,怪物数量增加15%'] },
-
-  { dt:'2026-10-07 23:32:00', role:'陌尘', level:88,
-    map:'索诺拉墓园', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:558,
-    prev:1482792396, cur:1485757566, note:'',
-    affixes:['出现NPC-流浪铁匠,怪物火焰抗性增加35%,怪物数量增加15%,掉落物数量增加50%,角色攻速和施法增加20%,怪物冰霜抗性增加35%'] },
-
-  { dt:'2026-10-07 23:39:00', role:'陌尘', level:88,
-    map:'彼岸之地', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:588,
-    prev:1485757566, cur:1503683527, note:'',
-    affixes:['出现特殊怪物-材料贩子,角色所有抗性减少20%,怪物火焰抗性增加60%,角色耗蓝增加100%,怪物物理抗性增加35%,怪物生命增加35%,怪物数量增加25%,角色所有抗性减少20%,掉落物数量增加50%'] },
-
-  { dt:'2026-10-07 23:45:00', role:'陌尘', level:88,
-    map:'索诺拉墓园', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:537,
-    prev:1503683527, cur:1506783487, note:'',
-    affixes:['地图中存在火焰陷阱,出现1个额外的暗金怪物,角色移动速度增加40%,怪物受到伤害减少30%,出现NPC-流浪铁匠,出现特殊暗金怪物-虚空支配者·艾利欧格,怪物数量增加15%,怪物毒素抗性增加60%'] },
-
-  { dt:'2026-10-07 23:51:00', role:'陌尘', level:88,
-    map:'哀嚎峡谷', tier:'13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:516,
-    prev:1506783487, cur:1512617834, note:'',
-    affixes:['怪物火焰抗性增加60%,怪物毒素抗性增加35%,怪物毒素抗性增加35%,怪物毒素抗性增加35%,怪物火焰抗性增加35%,怪物火焰抗性增加35%,出现NPC-流浪铁匠'] },
-
-  { dt:'2026-10-08 00:02:00', role:'陌尘', level:88,
-    map:'哀嚎峡谷', tier:'13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:486,
-    prev:1512617834, cur:1525961092, note:'经验+1334万明显高于T13常规量级（同图上把#228仅583万），读数经6倍放大确认无误，图名按用户确认为T13记录' },
-
-  { dt:'2026-10-08 00:08:00', role:'陌尘', level:88,
-    map:'失落之城2层', tier:'13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:510,
-    prev:1525961092, cur:1531022550, note:'',
-    affixes:['怪物数量增加15%,角色所有抗性减少15%,怪物物理抗性增加60%,角色所有抗性减少20%,角色所有抗性减少40%,怪物免疫火焰伤害'] },
-
-  { dt:'2026-10-08 00:12:00', role:'陌尘', level:88,
-    map:'索诺拉墓园', tier:'13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:599,
-    prev:1531022550, cur:1535136483, note:'',
-    affixes:['怪物免疫冰霜伤害,怪物数量增加15%,掉落的虚无结晶数量增加25%,怪物火焰抗性增加35%,角色所有抗性减少15%,掉落物数量增加50%'] },
-
-  { dt:'2026-10-08 00:46:00', role:'陌尘', level:88,
-    map:'祭礼教堂', tier:'15', mobLv:88, mobQty:100,
-    pot50:false, pot20:false, stones:2538,
-    prev:1535136483, cur:1757363082, note:'百增图(+100%)且词缀双怪物数量+15%，图中出现大量宝箱，单把经验与晶石数均创纪录',
-    affixes:['角色伤害增加30%,角色生命增加30%,怪物数量增加15%,怪物数量增加15%,角色攻速和施法增加40%,图中出现大量宝箱,掉落的虚无结晶数量增加35%,出现NPC-流浪铁匠'] },
-
-  { dt:'2026-10-08 00:53:00', role:'陌尘', level:88,
-    map:'索诺拉墓园', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:546,
-    prev:1757363082, cur:1767381829, note:'',
-    affixes:['怪物火焰抗性增加35%,出现NPC-流浪铁匠,出现特殊暗金怪物-湮灭者·阿斯塔罗斯,角色攻速和施法增加40%,怪物数量增加25%,怪物数量增加25%'] },
-
-  { dt:'2026-10-08 01:03:00', role:'陌尘', level:88,
-    map:'索诺拉墓园', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:559,
-    prev:1767381829, cur:1772862930, note:'',
-    affixes:['怪物火焰抗性增加35%,出现NPC-流浪铁匠,出现特殊暗金怪物-湮灭者·阿斯塔罗斯,角色攻速和施法增加40%,怪物数量增加25%,怪物数量增加25%'] },
-
-  { dt:'2026-10-08 01:16:00', role:'陌尘', level:88,
-    map:'虫穴1层', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:560,
-    prev:1772862930, cur:1789620746, note:'',
-    affixes:['怪物毒素抗性增加60%,出现NPC-流浪铁匠,怪物攻速和移速增加25%,地图中存在冰霜陷阱,怪物冰霜抗性增加35%,怪物物理抗性增加35%'] },
-
-  { dt:'2026-10-08 01:17:00', role:'陌尘', level:88,
-    map:'虫穴1层', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:571,
-    prev:1789620746, cur:1807479290, note:'',
-    affixes:['角色攻速和施法减少40%,怪物免疫闪电伤害,怪物数量增加15%,怪物毒素抗性增加35%,怪物闪电抗性增加35%,怪物攻速和移速增加50%'] },
-
-  { dt:'2026-10-08 01:23:00', role:'陌尘', level:88,
-    map:'失落之城1层', tier:'13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:606,
-    prev:1807479290, cur:1814011763, note:'',
-    affixes:['出现NPC-流浪铁匠,怪物伤害增加30%,图中出现大量宝箱,角色使用药物无效果'] },
-
-  { dt:'2026-10-08 01:30:00', role:'陌尘', level:88,
-    map:'失落之城2层', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:545,
-    prev:1814011763, cur:1820238638, note:'',
-    affixes:['角色移动速度增加20%,怪物冰霜抗性增加35%,角色所有抗性减少15%,怪物伤害增加20%'] },
-
-  { dt:'2026-10-08 01:34:00', role:'陌尘', level:88,
-    map:'索诺拉墓园', tier:'13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:554,
-    prev:1820238638, cur:1823330335, note:'',
-    affixes:['掉落的虚无结晶数量增加25%,怪物物理抗性增加60%,掉落物数量增加50%,掉落的虚无结晶数量增加25%,掉落物数量增加50%,怪物冰霜抗性增加60%'] },
-
-  { dt:'2026-10-08 01:38:00', role:'陌尘', level:88,
-    map:'失落之城2层', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:591,
-    prev:1823330335, cur:1829557220, note:'',
-    affixes:['掉落物数量增加50%,怪物物理抗性增加60%,怪物数量增加15%,怪物毒素抗性增加60%,角色移动速度增加30%,怪物毒素抗性增加35%'] },
-
-  { dt:'2026-10-08 19:42:00', role:'陌尘', level:88,
-    map:'贫民窟', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:605,
-    prev:1829557220, cur:1846131572, note:'',
-    affixes:['掉落物数量增加50%,角色攻速和施法增加40%,怪物冰霜抗性增加60%,角色伤害增加30%,怪物毒素抗性增加60%,出现特殊暗金怪物-噬星者·该隐'] },
-
-  { dt:'2026-10-08 20:15:00', role:'陌尘', level:88,
-    map:'祭礼教堂', tier:'15', mobLv:88, mobQty:100,
-    pot50:false, pot20:false, stones:2688,
-    prev:1846131572, cur:1990501289, note:'百增图(+100%)且词缀三条怪物数量+15%，单把晶石数刷新纪录(超#232的2538)',
-    affixes:['怪物数量增加15%,怪物数量增加15%,角色移动速度增加40%,怪物数量增加15%,出现特殊暗金怪物-虚无暴君·路西法,角色移动速度增加40%,出现NPC-流浪铁匠,角色攻速和施法增加40%'] },
-
-  { dt:'2026-10-08 20:24:00', role:'陌尘', level:88,
-    map:'索诺拉墓园', tier:'15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:584,
-    prev:1990501289, cur:2008139156, note:'',
-    affixes:['怪物冰霜抗性增加35%,怪物受到伤害减少20%,图中出现大量宝箱,怪物物理抗性增加60%,角色所有抗性减少15%,角色生命减少40%,掉落物数量增加50%,怪物数量增加25%'] },
-
-  { dt:'2026-10-08 20:33:00', role:'陌尘', level:88,
-    map:'哀嚎峡谷', tier:'15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:606,
-    prev:2008139156, cur:2028647480, note:'',
-    affixes:['怪物伤害增加20%,角色移动速度减少30%,掉落的地图数量增加100%,角色所有抗性减少15%,角色攻速和施法增加30%,怪物火焰抗性增加35%'] },
-
-  { dt:'2026-10-08 20:41:00', role:'陌尘', level:88,
-    map:'贫民窟', tier:'15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:716,
-    prev:2028647480, cur:2045074899, note:'',
-    affixes:['怪物攻速和移速增加25%,怪物冰霜抗性增加60%,角色攻速和施法减少40%,怪物数量增加25%,角色伤害增加30%,出现特殊暗金怪物-噬星者·该隐'] },
-
-  { dt:'2026-10-08 20:49:00', role:'陌尘', level:88,
-    map:'索诺拉墓园', tier:'15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:603,
-    prev:2045074899, cur:2058251415, note:'',
-    affixes:['掉落的虚无结晶数量增加25%,怪物数量增加25%,怪物火焰抗性增加35%,角色攻速和施法增加20%'] },
-
-  { dt:'2026-10-08 20:54:00', role:'陌尘', level:88,
-    map:'索诺拉墓园', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:621,
-    prev:2058251415, cur:2067076456, note:'',
-    affixes:['掉落的虚无结晶数量增加25%,怪物物理抗性增加35%,角色伤害增加30%,角色生命减少40%,怪物毒素抗性增加60%,角色攻速和施法增加30%'] },
-
-  { dt:'2026-10-08 21:06:00', role:'陌尘', level:88,
-    map:'虫穴1层', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:604,
-    prev:2067076456, cur:2091612655, note:'',
-    affixes:['怪物伤害增加30%,角色移动速度增加30%,怪物闪电抗性增加60%,图中出现大量宝箱,怪物火焰抗性增加35%,怪物免疫闪电伤害,角色伤害增加30%,怪物毒素抗性增加35%'] },
-
-  { dt:'2026-10-08 21:11:00', role:'陌尘', level:88,
-    map:'虫穴1层', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:561,
-    prev:2091612655, cur:2099537754, note:'',
-    affixes:['地图中存在箭雨陷阱,角色移动速度增加30%,掉落物数量增加50%,怪物毒素抗性增加35%,出现特殊暗金怪物-虚无暴君·路西法,角色攻速和施法增加20%,怪物闪电抗性增加35%,地图中存在冰霜陷阱'] },
-
-  { dt:'2026-10-08 21:36:00', role:'陌尘', level:88,
-    map:'破灭堡垒', tier:'15', mobLv:88, mobQty:100,
-    pot50:false, pot20:false, stones:2079,
-    prev:2099537754, cur:2198574724, note:'百增图(+100%)且词缀含大量宝箱与双结晶35%，单把晶石2079列历史第四',
-    affixes:['出现特殊暗金怪物-虚无暴君·路西法,掉落的虚无结晶数量增加35%,掉落的虚无结晶数量增加35%,掉落物数量增加50%,角色攻速和施法增加20%,图中出现大量宝箱,掉落的地图数量增加100%,角色生命增加30%'] },
-
-  { dt:'2026-10-08 21:45:00', role:'陌尘', level:88,
-    map:'失落之城2层', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:596,
-    prev:2198574724, cur:2211539502, note:'',
-    affixes:['角色移动速度增加20%,怪物受到伤害减少20%,角色伤害增加30%,图中出现大量宝箱'] },
-
-  { dt:'2026-10-08 21:55:00', role:'陌尘', level:88,
-    map:'失落之城1层', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:649,
-    prev:2211539502, cur:2228804474, note:'',
-    affixes:['怪物闪电抗性增加60%,怪物闪电抗性增加35%,怪物冰霜抗性增加60%,怪物冰霜抗性增加35%,怪物数量增加25%,怪物免疫毒素伤害,怪物闪电抗性增加60%,掉落物数量增加50%'] },
-
-  { dt:'2026-10-08 22:01:00', role:'陌尘', level:88,
-    map:'虫穴1层', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:524,
-    prev:2228804474, cur:2239266158, note:'',
-    affixes:['出现NPC-流浪铁匠,图中出现大量宝箱,怪物火焰抗性增加60%,出现1个额外的暗金怪物'] },
-
-  { dt:'2026-10-08 22:12:00', role:'陌尘', level:88,
-    map:'失落之城2层', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:632,
-    prev:2239266158, cur:2251845856, note:'',
-    affixes:['角色攻速和施法减少30%,怪物免疫闪电伤害,怪物攻速和移速增加50%,怪物冰霜抗性增加60%,角色所有抗性减少20%,出现NPC-流浪铁匠'] },
-
-  { dt:'2026-10-08 22:20:00', role:'陌尘', level:89,
-    map:'荒漠旷野', tier:'13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:527,
-    prev:2251845856, cur:3900936, note:'升级把：88级99.6111%毕业（补满所需8,791,444）+ 89级内结转3,900,936 = 本把总收益12,692,380（527晶石约2.41万/颗，T13上限区间自洽）；LEVEL_TOTALS新增89级档2,396,208,200',
-    affixes:['怪物毒素抗性增加60%,出现NPC-流浪铁匠,怪物数量增加15%,怪物闪电抗性增加60%,怪物数量增加15%,怪物伤害增加30%'], gained:12692380 },
-
-  { dt:'2026-10-08 22:27:00', role:'陌尘', level:89,
-    map:'索诺拉墓园', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:560,
-    prev:3900936, cur:15100936, note:'补录1/5（用户漏报，今晚第16把）：按经验余额与T14常规单晶比(约2.0万/颗)估算晶石数，词缀未记录，时间按节奏估算' },
-
-  { dt:'2026-10-08 22:34:00', role:'陌尘', level:89,
-    map:'荒漠旷野', tier:'13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:613,
-    prev:15100936, cur:24300936, note:'补录2/5（用户漏报，今晚第17把）：晶石按T13常规单晶比(约1.5万/颗)估算，词缀未记录，时间按节奏估算' },
-
-  { dt:'2026-10-08 22:41:00', role:'陌尘', level:89,
-    map:'失落之城2层', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:590,
-    prev:24300936, cur:36100936, note:'补录3/5（用户漏报，今晚第18把）：晶石按T14常规单晶比估算，词缀未记录，时间按节奏估算' },
-
-  { dt:'2026-10-08 22:48:00', role:'陌尘', level:89,
-    map:'虫穴1层', tier:'13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:600,
-    prev:36100936, cur:45100936, note:'补录4/5（用户漏报，今晚第19把）：晶石按T13常规单晶比估算，词缀未记录，时间按节奏估算' },
-
-  { dt:'2026-10-08 22:56:00', role:'陌尘', level:89,
-    map:'失落之城1层', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:462,
-    prev:45100936, cur:54334617, note:'补录5/5（用户漏报，今晚第20把/收尾把，经验条以主城回城截图6x确认54,334,617为平衡项）：晶石按T14常规单晶比估算，词缀未记录，时间按节奏估算' },
-
-  { dt:'2026-10-09 21:20:59', role:'陌尘', level:89,
-    map:'冥河河畔', tier:'15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:615,
-    prev:54334617, cur:82905618, note:'面板掉落+80%（非百增）；宝箱词缀高收益',
-    affixes:['虚空出现大量宝箱,出现NPC深渊帷幔,角色攻击速度和施法速度+40%,怪物数量增加25%'] },
-
-  { dt:'2026-10-09 22:06:00', role:'陌尘', level:89,
-    map:'王墓血穴2层', tier:'15', mobLv:88, mobQty:100,
-    pot50:false, pot20:false, stones:2411,
-    prev:82905618, cur:219472808, note:'百增（面板+100%）；三条数量词缀+地狱商人，单把经验1.37亿',
-    affixes:['怪物数量增加15%,怪物数量增加30%,怪物数量增加15%,怪物数量增加25%,出现NPC地狱商人,掉落的地图数量增加50%,角色移动速度增加20%,角色生命值增加30%'] },
-
-  { dt:'2026-10-09 22:51:30', role:'陌尘', level:89,
-    map:'峡谷隧道', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:589,
-    prev:219472808, cur:232169135, note:'面板掉落+40%（非百增）；传奇物品出山岚秘株珠/灵魂矿石',
-    affixes:['出现11个额外的股指怪物,出现1个额外的金币怪物,出现NPC流浪铁匠,掉落数量增加50%,掉落的地图数量增加50%,角色移动速度增加20%,怪物数量增加15%,出现NPC地图商人'] },
-
-  { dt:'2026-10-09 23:17:53', role:'陌尘', level:89,
-    map:'冥河河畔', tier:'15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:607,
-    prev:232169135, cur:251748887, note:'面板掉落+40%（非百增）；挑战通关死亡次数不超3次已完成；数量减半但宝箱词缀补收益',
-    affixes:['怪物数量减少50%,伤害数量减少10%,地图出现大量宝箱,角色伤害增加30%'] },
-
-  { dt:'2026-10-09 23:41:51', role:'陌尘', level:89,
-    map:'寂暗峡谷', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:558,
-    prev:251748887, cur:260240056, note:'面板掉落+40%（非百增）；熔解4阶挑战已完成',
-    affixes:['出现1个额外的金币怪物,出现1个额外的股指怪物,地图出现大量宝箱,怪物所有抗性减少40%,怪物闪电抗性降低30%,角色攻击和施法速度增加30%'] },
-
-  { dt:'2026-10-10 00:52:55', role:'陌尘', level:89,
-    map:'寒语墓窟', tier:'15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:607,
-    prev:260240056, cur:264568530, note:'面板掉落+40%（非百增）；全部宝箱挑战已完成',
-    affixes:['角色所有抗性减少10%,怪物护甲减少50%,怪物数量增加15%,怪物毒抗增加60%,怪物物理抗性增加18%,角色移动速度增加20%'] },
-
-  { dt:'2026-10-10 00:56:26', role:'陌尘', level:89,
-    map:'先驱之城2层', tier:'15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:608,
-    prev:264568530, cur:270407612, note:'面板掉落+40%（非百增）',
-    affixes:['怪物护甲中低三层,怪物数量增加50%,角色生命增加30%,地图中存在3大熔炉,出现NPC流浪铁匠,怪物闪电抗性增加35%'] },
-
-  { dt:'2026-10-10 01:09:11', role:'陌尘', level:89,
-    map:'王墓血穴2层', tier:'15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:680,
-    prev:270407612, cur:295899337, note:'面板掉落+40%（非百增）',
-    affixes:['怪物数量增加25%,角色异常状态抗性+10%,怪物物理抗性增加60%,怪物闪避和移动增加30%'] },
-
-  { dt:'2026-10-10 01:14:47', role:'陌尘', level:89,
-    map:'哀嚎峡谷', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:562,
-    prev:295899337, cur:301721851, note:'面板掉落+40%（非百增，词缀100%仅怪物数量）',
-    affixes:['怪物数量增加15%,怪物数量增加100%,怪物物理抗性增加35%,角色伤害减少25%,怪物火焰抗性增加60%,角色闪电和暗影抗性降低20%,出现特殊稀有金币怪:屠灭者·阿斯特罗斯,怪物冰霜抗性增加30%'] },
-
-  { dt:'2026-10-10 01:20:42', role:'陌尘', level:89,
-    map:'先驱之城2层', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:579,
-    prev:301721851, cur:311533881, note:'面板掉落+40%（非百增）',
-    affixes:['怪物数量增加50%,怪物受到的伤害增加30%,怪物受到的伤害增加20%,怪物伤害增加30%,怪物物理抗性增加15%,怪物毒素抗性增加35%'] },
-
-  { dt:'2026-10-10 01:36:00', role:'陌尘', level:89,
-    map:'峡谷隧道', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:587,
-    prev:311533881, cur:321533881, note:'补录：用户口述本结算日共12把，此为漏报的第11把，经验/晶石/地图按当晚常规估算',
-    affixes:['怪物数量增加15%,掉落数量增加50%,角色移动速度增加20%'] },
-
-  { dt:'2026-10-10 01:53:58', role:'陌尘', level:89,
-    map:'冥河河畔', tier:'15', mobLv:88, mobQty:100,
-    pot50:false, pot20:false, stones:2485,
-    prev:321533881, cur:448337935, note:'百增（面板+100%）；双数量25%+地图100%+宝箱+稀有金币怪',
-    affixes:['地图出现大量宝箱,怪物生命增加30%,怪物数量增加25%,怪物数量增加25%,掉落的地图数量增加100%,角色闪电和暗影抗性增加30%,出现特殊稀有金币怪:虚无禁草·唐西法,角色攻击和施法速度增加40%'] },
-
-  { dt:'2026-10-10 02:00:09', role:'陌尘', level:89,
-    map:'寒语墓窟', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:568,
-    prev:448337935, cur:451896143, note:'面板掉落+40%（非百增）',
-    affixes:['出现NPC流浪铁匠,怪物数量增加15%,怪物受到的伤害增加40%,怪物毒素抗性增加50%,怪物物理抗性增加30%,怪物生命值增加35%'] },
-
-  { dt:'2026-10-10 02:03:21', role:'陌尘', level:89,
-    map:'虫穴1层', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:576,
-    prev:451896143, cur:460063850, note:'面板掉落+40%（非百增）；稀有怪「深渊主宰·刺雾」',
-    affixes:['地图中存在2桥头堡,怪物物理抗性增加35%,怪物闪电抗性增加35%,怪物毒素抗性增加25%,怪物冰霜抗性增加60%,掉落的物品数量增加50%'] },
-
-  { dt:'2026-10-10 02:08:50', role:'陌尘', level:89,
-    map:'被诅咒巢穴', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:612,
-    prev:460063850, cur:466425485, note:'面板掉落+40%（非百增）',
-    affixes:['怪物火焰抗性增加35%,出现NPC流浪铁匠,怪物毒素抗性,怪物毒素抗性增加35%,怪物闪电和冰霜抗性增加50%,碎屑怪物数量增加50%'] },
-
-  { dt:'2026-10-10 02:15:02', role:'陌尘', level:89,
-    map:'贫民窟', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:650,
-    prev:466425485, cur:478070626, note:'面板掉落+40%（非百增）',
-    affixes:['怪物物理抗性增加35%,怪物受到的伤害减少30%,怪物攻击和施法速度增加50%,出现1个额外的金币怪物'] },
-
-  { dt:'2026-10-10 02:21:57', role:'陌尘', level:89,
-    map:'贫民窟', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:603,
-    prev:478070626, cur:490227839, note:'面板掉落+40%（非百增）',
-    affixes:['怪物数量增加15%,角色移动速度增加20%,怪物物理抗性增加35%,怪物生命增加30%'] },
-
-  { dt:'2026-10-10 02:28:16', role:'陌尘', level:89,
-    map:'贫民窟', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:593,
-    prev:490227839, cur:503247643, note:'面板掉落+40%（非百增）；贫民窟三连',
-    affixes:['怪物毒素抗性增加50%,地图出现大量宝箱,掉落地物数量增加50%,怪物数量增加15%'] },
-
-  { dt:'2026-10-10 02:32:20', role:'陌尘', level:89,
-    map:'地下墓穴2层', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:607,
-    prev:503247643, cur:510040593, note:'面板掉落+40%（非百增）',
-    affixes:['怪物物理抗性增加35%,怪物受到的伤害增加10%,怪物毒素抗性增加30%,怪物闪电抗性增加25%,怪物闪电抗性增加30%,地图中存在2加冕所,地图出现大量宝箱'] },
-
-  { dt:'2026-10-10 02:36:45', role:'陌尘', level:89,
-    map:'哀嚎峡谷', tier:'14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:630,
-    prev:510040593, cur:515431813, note:'面板掉落+40%（非百增）',
-    affixes:['怪物攻击和施法速度减少40%,怪物冰霜抗性增加30%,怪物伤害减少10%,掉落怪物数量增加50%'] },
-
-  { dt:'2026-10-10 23:49:50', role:'陌尘', level:89,
-    map:'地下墓穴2层', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:626,
-    prev:515431813, cur:524611706, note:'',
-    affixes:['怪物所有抗性增加20%','怪物物理抗性增加35%','怪物闪电抗性增加30%','怪物闪电抗性增加30%','出现NPC-流浪铁匠','怪物免疫冰霜伤害'] },
-
-  { dt:'2026-10-11 00:22:48', role:'陌尘', level:89,
-    map:'王城虫穴2层', tier:'T15', mobLv:88, mobQty:115,
-    pot50:false, pot20:false, stones:2236,
-    prev:524611706, cur:649574224, note:'' },
-
-  { dt:'2026-10-11 00:34:35', role:'陌尘', level:89,
-    map:'贫民窟', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:536,
-    prev:649574224, cur:665710833, note:'',
-    affixes:['怪物数量增加25%','出现NPC-流浪铁匠','角色攻速增加15%','角色伤害减少25%','出现特殊暗金怪物-噬魂者·琉璃','出现特殊暗金怪物-深渊曲奇·阿加雷斯'] },
-
-  { dt:'2026-10-11 00:45:20', role:'陌尘', level:89,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:582,
-    prev:665710833, cur:690297137, note:'',
-    affixes:['怪物物理伤害增加15%','怪物免疫毒素伤害','怪物毒素抗性增加50%','掉落的地图数量增加50%'] },
-
-  { dt:'2026-10-11 00:51:13', role:'陌尘', level:89,
-    map:'贫民窟', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:622,
-    prev:690297137, cur:705237447, note:'',
-    affixes:['怪物火焰抗性增加60%','怪物物理抗性增加60%','掉落物数量增加50%','图中出现大量宝箱'] },
-
-  { dt:'2026-10-11 01:00:56', role:'陌尘', level:89,
-    map:'哀嚎峡谷', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:658,
-    prev:705237447, cur:720086533, note:'',
-    affixes:['角色移动速度增加20%','角色移动速度减少20%','怪物受到伤害减少20%','怪物毒素抗性增加15%'] },
-
-  { dt:'2026-10-11 01:07:16', role:'陌尘', level:89,
-    map:'贫民窟', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:619,
-    prev:720086533, cur:732369776, note:'',
-    affixes:['怪物物理伤害增加50%','怪物物理抗性增加50%','怪物免疫控制','怪物受到伤害减少20%','怪物生命值增加15%','怪物攻击和施法速度增加25%'] },
-
-  { dt:'2026-10-11 01:16:13', role:'陌尘', level:89,
-    map:'哀嚎峡谷', tier:'T14', mobLv:86, mobQty:115,
-    pot50:false, pot20:false, stones:573,
-    prev:732369776, cur:738300106, note:'',
-    affixes:['经验值掉落数量增加15%','怪物命中数据增加10%','怪物伤害数据增加10%','怪物攻击防御增加35%','怪物血量增加30%','角色生命增加30%'] },
-
-  { dt:'2026-10-11 01:22:31', role:'陌尘', level:89,
-    map:'哀嚎峡谷', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:487,
-    prev:738300106, cur:742855684, note:'',
-    affixes:['怪物受到伤害增加50%','怪物物理防御增加30%','怪物闪电抗性增加50%','怪物生命增加35%'] },
-
-  { dt:'2026-10-11 01:27:09', role:'陌尘', level:89,
-    map:'贫民窟', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:616,
-    prev:742855684, cur:753988554, note:'',
-    affixes:['角色移动速度增加30%','怪物生命增加30%','怪物火焰抗性增加35%','角色攻击和施法速度增加40%'] },
-
-  { dt:'2026-10-11 01:41:34', role:'陌尘', level:89,
-    map:'地下墓穴2层', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:677,
-    prev:753988554, cur:761832796, note:'',
-    affixes:['怪物物理抗性增加35%','怪物元素抗性增加60%','怪物闪电抗性增加60%','怪物冰霜抗性增加60%'] },
-
-  { dt:'2026-10-11 01:46:31', role:'陌尘', level:89,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:100,
-    pot50:false, pot20:false, stones:2406,
-    prev:761832796, cur:880388576, note:'',
-    affixes:['角色攻击施法速度增加40%','角色移动速度增加40%','怪物数量增加50%','经验值掉落数量增加50%','角色移动速度增加30%','经验值掉落量增加15%','掉落物品数量增加50%','出现1个额外的暗影怪物'] },
-
-  { dt:'2026-10-11 01:54:58', role:'陌尘', level:89,
-    map:'虫穴1层', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:521,
-    prev:880388576, cur:892950109, note:'',
-    affixes:['怪物毒抗性增加35%','怪物混沌抗性增加15%','角色护体增加30%','角色移动速度减少20%','角色伤害增加30%','掉落物品数量增加50%','掉落物品数量增加50%','出现NPC 盗贼侠匠'] },
-
-  { dt:'2026-10-11 01:57:56', role:'陌尘', level:89,
-    map:'索诺拉墓园', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:589,
-    prev:892950109, cur:897990900, note:'',
-    affixes:['怪物冰霜抗性增加35%','怪物闪电抗性增加15%','掉落的混沌结晶数量增加25%','掉落的虚无结晶数量增加25%'] },
-
-  { dt:'2026-10-11 02:03:13', role:'陌尘', level:89,
-    map:'失落之城1层', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:578,
-    prev:897990900, cur:906967286, note:'',
-    affixes:['怪物冰霜抗性增加60%','怪物混沌抗性增加15%','出现NPC 激澜赋匠','角色攻击施法速度增加40%'] },
-
-  { dt:'2026-10-11 02:09:45', role:'陌尘', level:89,
-    map:'失落之城1层', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:648,
-    prev:906967286, cur:917156694, note:'',
-    affixes:['掉落物品数量增加50%','怪物生命增加30%','怪物毒抗增加35%','经验值掉落量增加20%','怪物生命增加15%','出现1个额外的暗金怪物','掉落的虚无结晶数量增加35%'] },
-
-  { dt:'2026-10-11 02:16:29', role:'陌尘', level:89,
-    map:'失落之城1层', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:607,
-    prev:917156694, cur:929421702, note:'',
-    affixes:['怪物数量增加25%','怪物数量增加15%','角色生命增加30%','怪物火焰抗性增加60%','经验值掉落量增加15%','地图中存在火焰图腾','怪物免疫一切伤害','出现转生暗金怪物 虚无附君 路西法'] },
-
-  { dt:'2026-10-11 02:24:56', role:'陌尘', level:89,
-    map:'地下墓穴2层', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:653,
-    prev:929421702, cur:934004255, note:'',
-    affixes:['角色生命增加30%','怪物物理抗性增加60%','角色伤害增加30%','怪物火焰抗性增加35%','怪物物理抗性增加15%','掉落物品数量增加50%','角色攻击施法速度减少40%','角色攻击和施法增加30%'] },
-
-  { dt:'2026-10-11 02:31:27', role:'陌尘', level:89,
-    map:'地下墓穴2层', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:551,
-    prev:934004255, cur:942091102, note:'',
-    affixes:['经验值掉落数量增加15%','怪物命中数据增加10%','怪物伤害数据增加25%','怪物生命增加20%','出现NPC 激澜赋匠','经验值掉落量增加15%','掉落的虚无结晶数量增加35%','怪物毒霜抗性增加60%'] },
-
-  { dt:'2026-10-11 02:49:35', role:'陌尘', level:89,
-    map:'安葬石林', tier:'T13', mobLv:84, mobQty:0,
-    pot50:false, pot20:false, stones:623,
-    prev:942091102, cur:970016129, note:'',
-    affixes:['力量神庙 boss暗金怪物增加100%','角色攻击施法速度增加30%','怪物数量增加15%','经验数量增加25%','经验数量增加25%','掉落物品数量增加15%','掉落的虚无结晶数量增加25%','角色伤害增加30%','掉落的虚无结晶数量增加45%'] },
-
-  { dt:'2026-10-11 12:41:38', role:'陌尘', level:89,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:641,
-    prev:970016129, cur:988637243, note:'',
-    affixes:['经验值掉落数量增加25%','角色生命增加30%','怪物攻击施法速度增加45%','怪物移动速度增加40%','怪物闪电抗性增加60%','地图中存在闪电图腾','怪物攻击和移速增加25%'] },
-
-  { dt:'2026-10-11 12:57:31', role:'陌尘', level:89,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:100,
-    pot50:false, pot20:false, stones:2125,
-    prev:988637243, cur:1105130453, note:'',
-    affixes:['角色生命增加30%','怪物生命增加30%','出现NPC 激澜赋匠','出现地图上宝箱','怪物数量增加15%','角色攻击施法速度增加40%','怪物数量增加25%','角色攻击和施法增加30%'] },
-
-  { dt:'2026-10-11 13:04:07', role:'陌尘', level:89,
-    map:'贫民窟', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:661,
-    prev:1105130453, cur:1117244355, note:'',
-    affixes:['怪物受到物理伤害增加20%','怪物生命增加30%','怪物受到的攻击伤害减少30%','怪物移动额外增加30%','角色生命增加30%'] },
-
-  { dt:'2026-10-11 13:15:32', role:'陌尘', level:89,
-    map:'失落之城2层', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:630,
-    prev:1117244355, cur:1131566065, note:'',
-    affixes:['怪物移动速度减少40%','怪物仇恨范围增加50%','怪物冰霜抗性增加60%','出现NPC 盗贼铁匠','经验数量增加15%','地图中出现大量宝箱'] },
-
-  { dt:'2026-10-11 18:47:53', role:'陌尘', level:89,
-    map:'王城虫穴2层', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:605,
-    prev:1131566065, cur:1151145821, note:'',
-    affixes:['图中出现大量宝箱','怪物物理抗性增加30%','怪物毒抗性增加15%','地图中存在潜渊毒沼'] },
-
-  { dt:'2026-10-11 18:57:22', role:'陌尘', level:89,
-    map:'失落之城2层', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:606,
-    prev:1151145821, cur:1167181477, note:'',
-    affixes:['怪物免疫中毒','怪物闪电抗性增加50%','怪物混沌抗性增加40%','怪物数量增加15%','角色所有属性减少10%','怪物数量增加15%'] },
-
-  { dt:'2026-10-11 19:06:31', role:'陌尘', level:89,
-    map:'冥河河畔', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:528,
-    prev:1167181477, cur:1186325483, note:'',
-    affixes:['怪物攻击速度增加40%','怪物物理伤害增加30%','角色伤害增加30%','出现特殊暗金怪物 噬星者·骇穆'] },
-
-  { dt:'2026-10-11 19:11:44', role:'陌尘', level:89,
-    map:'破灭堡垒', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:628,
-    prev:1186325483, cur:1195382726, note:'',
-    affixes:['经验值掉落数量增加15%','怪物伤害增加40%','怪物生命增加30%','角色所有抗性减少10%'] },
-
-  { dt:'2026-10-11 19:19:58', role:'陌尘', level:89,
-    map:'失落之城1层', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:665,
-    prev:1195382726, cur:1212176351, note:'',
-    affixes:['出现特殊暗金怪物 塑灭者·阿斯塔罗斯','怪物数量增加20%','怪物伤害增加15%','怪物伤害增加40%','怪物数量增加30%','角色伤害增加30%','怪物冰霜抗性增加20%','角色伤害减少20%'] },
-
-  { dt:'2026-10-11 19:26:08', role:'陌尘', level:89,
-    map:'贫民窟', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:607,
-    prev:1212176351, cur:1224899624, note:'',
-    affixes:['怪物数量增加50%','怪物物理抗性增加15%','怪物数量减少18%','怪物数量减少18%','出现特殊暗金怪物 虚无兼伴·路西法','角色移动速度增加40%','角色伤害增加30%','怪物闪电抗性增加15%','怪物毒性抗性增加30%'] },
-
-  { dt:'2026-10-11 19:33:49', role:'陌尘', level:89,
-    map:'地下墓穴2层', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:561,
-    prev:1224899624, cur:1239038197, note:'',
-    affixes:['经验值掉落数量增加25%','出现NPC 激澜赋匠','图中出现大量宝箱','怪物数量减少30%','图中出现大量宝箱','角色移动速度增加20%','角色伤害增加30%'] },
-
-  { dt:'2026-10-11 19:54:24', role:'陌尘', level:89,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:100,
-    pot50:false, pot20:false, stones:2249,
-    prev:1239038197, cur:1378873625, note:'',
-    affixes:['掉落数量增加15%','怪物数量增加50%','怪物数量增加15%','怪物攻击和移速增加25%','怪物数量增加15%','怪物攻击和移速增加45%','怪物数量增加15%','掉落的虚无结晶数量增加25%'] },
-
-  { dt:'2026-10-11 21:01:27', role:'陌尘', level:89,
-    map:'破灭堡垒', tier:'T14', mobLv:86, mobQty:80,
-    pot50:false, pot20:false, stones:575,
-    prev:1378873625, cur:1418876423, note:'',
-    affixes:['经验值掉落数量增加50%','怪物伤害增加50%','怪物数量增加50%','图中出现大量宝箱','掉落的地图数量增加100%','出现1个额外的暗金怪物','经验数量增加15%','怪物数量增加15%'] },
-
-  { dt:'2026-10-11 21:08:00', role:'陌尘', level:89,
-    map:'哀嚎峡谷', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:599,
-    prev:1418876423, cur:1436990927, note:'',
-    affixes:['怪物火焰抗性增加30%','击败NPC 遗德铁匠','角色伤害减少30%','角色生命减少20%','角色移动速度增加20%','角色移动速度增加30%'] },
-
-  { dt:'2026-10-11 21:12:00', role:'陌尘', level:89,
-    map:'失落之城2层', tier:'T14', mobLv:86, mobQty:80,
-    pot50:false, pot20:false, stones:517,
-    prev:1436990927, cur:1442291274, note:'',
-    affixes:['地图中存在朽炉地窖增加30%','怪物冰霜抗性增加50%','怪物受到的攻击伤害减少20%','地图中存在火药陷阱'] },
-
-  { dt:'2026-10-11 21:18:00', role:'陌尘', level:89,
-    map:'失落之城2层', tier:'T14', mobLv:86, mobQty:80,
-    pot50:false, pot20:false, stones:599,
-    prev:1442291274, cur:1448339463, note:'',
-    affixes:['怪物闪电和冰抗增加50%','怪物闪电抗性增加50%','怪物物理抗性增加60%','图中出现大量宝箱','怪物冰霜抗性增加50%','角色减免增加100%','掉落的虚无结晶数量增加45%','怪物受到的伤害减少20%'] },
-
-  { dt:'2026-10-11 21:25:00', role:'陌尘', level:89,
-    map:'破灭堡垒', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:542,
-    prev:1448339463, cur:1454970661, note:'第20场，追加一场',
-    affixes:['怪物冰霜抗性增加50%','怪物闪电抗性增加50%','角色伤害增加30%','角色移动速度增加40%','掉落物品数量增加50%','角色移动速度增加40%'] },
-
-  { dt:'2026-10-12 08:51:00', role:'陌尘', level:89,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:690,
-    prev:1454970661, cur:1472331559, note:'',
-    affixes:['怪物无法被击退','怪物物理抗性增加50%','出现特殊暗金怪物 虚空支配者·艾利欧格','怪物冰霜抗性增加55%'] },
-
-  { dt:'2026-10-11 21:10:00', role:'陌尘', level:89,
-    map:'索诺拉墓园', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:550,
-    prev:1472331559, cur:1491734488, note:'',
-    affixes:['怪物免疫中毒','怪物伤害增加30%','角色生命增加30%','击败NPC 遗德铁匠'] },
-
-  { dt:'2026-10-11 21:05:54', role:'陌尘', level:89,
-    map:'地下墓穴2层', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:615,
-    prev:1491734488, cur:1499200610, note:'实际打图顺序：哀嚎峡谷、失峡之城2层、索诺拉墓园在本条之前',
-    affixes:['经验值掉落数量增加25%','出现NPC 盗贼侠匠','经验数量增加15%','怪物数量增加15%','怪物火焰抗性增加60%','角色伤害减少35%','角色输出增加100%','掉落的虚无结晶数量增加45%','角色伤害增加30%'] },
-
-  { dt:'2026-10-13 06:41:45', role:'陌尘', level:89,
-    map:'祭礼教堂', tier:'T15', mobLv:88, mobQty:100,
-    pot50:false, pot20:false, stones:2594,
-    prev:1499200610, cur:1715175282, note:'',
-    affixes:['出现NPC 盗贼铁匠','怪物数量增加15%','角色攻击和施法增加30%','怪物数量增加15%','角色移动速度增加30%','怪物数量增加15%','怪物数量增加15%','怪物数量增加15%'] },
-
-  { dt:'2026-10-13 06:49:55', role:'陌尘', level:89,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:40,
-    pot50:false, pot20:false, stones:759,
-    prev:1715175282, cur:1772824719, note:'',
-    affixes:['出现特殊暗金怪物 涅槃之主·贝利亚','出现特殊暗金怪物 深渊主宰·阿蒙','出现特殊暗金怪物 噬星者·该隐','角色攻击和施法增加40%'] },
-
-  { dt:'2026-10-13 06:58:18', role:'陌尘', level:89,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:40,
-    pot50:false, pot20:false, stones:649,
-    prev:1772824719, cur:1808992966, note:'',
-    affixes:['出现NPC 盗贼铁匠','怪物数量增加15%','出现特殊暗金怪物 噬星者·该隐','掉落物品数量增加50%','怪物数量增加15%','角色攻击和施法增加20%','角色移动速度增加30%','角色移动速度增加30%'] },
-
-  { dt:'2026-10-13 07:08:00', role:'陌尘', level:89,
-    map:'贫民窟', tier:'T15', mobLv:88, mobQty:100,
-    pot50:false, pot20:false, stones:655,
-    prev:1808992966, cur:1862567485, note:'',
-    affixes:['出现1个额外的暗金怪物','角色伤害增加30%','掉落的虚无结晶数量增加35%','角色移动速度增加40%','出现特殊暗金怪物 涅槃之主·贝利亚','怪物数量增加15%','怪物数量增加15%'] },
-
-  { dt:'2026-10-13 07:17:00', role:'陌尘', level:89,
-    map:'地下墓穴2层', tier:'T15', mobLv:88, mobQty:100,
-    pot50:false, pot20:false, stones:644,
-    prev:1862567485, cur:1887309084, note:'',
-    affixes:['怪物数量增加15%','图中出现大量宝箱','掉落的地图数量增加50%','掉落的虚无结晶数量增加35%','怪物数量增加25%','角色伤害增加30%','掉落的虚无结晶数量增加45%','出现NPC 盗贼铁匠'] },
-
-  { dt:'2026-10-13 07:03:04', role:'陌尘', level:89,
-    map:'贫民窟', tier:'T15', mobLv:88, mobQty:100,
-    pot50:false, pot20:false, stones:675,
-    prev:1887309084, cur:1888996010, note:'',
-    affixes:['角色伤害增加30%','角色伤害增加30%','掉落物品数量增加50%','掉落物品数量增加50%','出现NPC 盗贼铁匠','掉落的虚无结晶数量增加35%','掉落的地图数量增加100%','掉落的虚无结晶数量增加45%'] },
-
-  { dt:'2026-10-13 07:22:12', role:'陌尘', level:89,
-    map:'虫穴1层', tier:'T15', mobLv:88, mobQty:40,
-    pot50:false, pot20:false, stones:722,
-    prev:1888996010, cur:1898231924, note:'',
-    affixes:['怪物物理抗性增加35%','出现1个额外的暗金怪物','怪物数量增加25%','怪物数量增加15%','怪物伤害增加20%','掉落物品数量增加50%'] },
-
-  { dt:'2026-10-13 07:26:17', role:'陌尘', level:89,
-    map:'虫穴1层', tier:'T15', mobLv:88, mobQty:40,
-    pot50:false, pot20:false, stones:644,
-    prev:1898231924, cur:1907208415, note:'',
-    affixes:['怪物冰冻抗性增加35%','怪物数量增加15%','怪物生命增加30%','掉落的地图数量增加100%','怪物生命增加20%','出现1个额外的暗金怪物'] },
-
-  { dt:'2026-10-13 07:29:32', role:'陌尘', level:89,
-    map:'破灭堡垒', tier:'T15', mobLv:88, mobQty:40,
-    pot50:false, pot20:false, stones:709,
-    prev:1907208415, cur:1913628496, note:'',
-    affixes:['怪物冰冻抗性增加35%','使用药水效果减少50%','怪物冰冻抗性增加35%','角色生命增加30%'] },
-
-  { dt:'2026-10-13 07:31:46', role:'陌尘', level:89,
-    map:'索诺拉墓园', tier:'T15', mobLv:88, mobQty:40,
-    pot50:false, pot20:false, stones:711,
-    prev:1913628496, cur:1916998820, note:'',
-    affixes:['角色移动速度增加40%','怪物物理抗性增加35%','怪物闪电抗性增加35%','角色生命减少20%','怪物伤害增加20%','怪物冰冻抗性增加35%'] },
-
-  { dt:'2026-10-13 07:35:35', role:'陌尘', level:89,
-    map:'虫穴1层', tier:'T15', mobLv:88, mobQty:40,
-    pot50:false, pot20:false, stones:636,
-    prev:1916998820, cur:1924812802, note:'',
-    affixes:['怪物攻击速度和移速增加50%','怪物免疫火焰伤害','怪物冰冻抗性增加60%','角色伤害减少25%'] },
-
-  { dt:'2026-10-13 07:42:26', role:'陌尘', level:89,
-    map:'地下墓穴2层', tier:'T14', mobLv:86, mobQty:40,
-    pot50:false, pot20:false, stones:610,
-    prev:1924812802, cur:1938398669, note:'',
-    affixes:['怪物毒素抗性增加60%','怪物数量增加25%','怪物伤害增加30%','地图中存在闪电陷阱','角色伤害增加30%','怪物数量增加25%','怪物攻击和移速增加25%','角色攻速和施法减少40%'] },
-
-  { dt:'2026-10-13 07:45:31', role:'陌尘', level:89,
-    map:'破灭堡垒', tier:'T14', mobLv:86, mobQty:40,
-    pot50:false, pot20:false, stones:606,
-    prev:1938398669, cur:1945838544, note:'',
-    affixes:['怪物数量增加35%','怪物闪电抗性增加35%','怪物冰冻抗性增加35%','怪物数量增加35%','怪物冰冻抗性增加60%','怪物攻速和移速增加25%'] },
-
-  { dt:'2026-10-13 07:47:57', role:'陌尘', level:89,
-    map:'哀嚎峡谷', tier:'T14', mobLv:86, mobQty:40,
-    pot50:false, pot20:false, stones:589,
-    prev:1945838544, cur:1951310646, note:'',
-    affixes:['怪物免疫毒素伤害','怪物数量增加50%','角色生命增加30%','怪物攻速和移速增加50%'] },
-
-  { dt:'2026-10-13 07:56:00', role:'陌尘', level:89,
-    map:'失落之城2层', tier:'T14', mobLv:86, mobQty:40,
-    pot50:false, pot20:false, stones:661,
-    prev:1951310646, cur:1963845624, note:'',
-    affixes:['怪物免疫闪电伤害','出现特殊暗金怪物 深渊扭曲者·阿蕾斯托','怪物受到伤害减少30%','出现NPC 盗贼铁匠'] },
-
-  { dt:'2026-10-13 07:59:00', role:'陌尘', level:89,
-    map:'贫民窟', tier:'T13', mobLv:84, mobQty:null,
-    pot50:false, pot20:false, stones:621,
-    prev:1963845624, cur:1967811666, note:'补录占位：该场截图缺失，数值按实际经验链核对，最终经验值以现状为准' },
-
-  { dt:'2026-10-13 07:52:23', role:'陌尘', level:89,
-    map:'地下墓穴2层', tier:'T14', mobLv:86, mobQty:40,
-    pot50:false, pot20:false, stones:608,
-    prev:1967811666, cur:1999667057, note:'',
-    affixes:['出现1个额外的暗金怪物','怪物闪电抗性增加35%','怪物生命增加20%','角色伤害减少35%'] },
-
-  { dt:'2026-10-12 08:00:00', role:'陌尘', level:89,
-    map:'祭礼教堂', tier:'T15', mobLv:88, mobQty:100,
-    pot50:false, pot20:false, stones:2766,
-    prev:1999667057, cur:2088790925, note:'补录第19场：按8点结算规则原07:59归10-11，调整为10-12 08:00计入10-12；经验链位置为当前最新一条',
-    affixes:['怪物数量增加15%','角色攻速和施法增加20%','角色伤害增加30%','掉落的虚无结晶数量增加25%','角色移速增加30%','出现NPC 盗贼铁匠','出现1个额外的暗金怪物','掉落的虚无结晶数量增加35%'] },
-
-  { dt:'2026-10-13 14:44:34', role:'陌尘', level:89,
-    map:'索诺拉墓园', tier:'T15', mobLv:88, mobQty:40,
-    pot50:false, pot20:false, stones:657,
-    prev:2088790925, cur:2103973943, note:'',
-    affixes:['怪物受到伤害减少20%','角色攻速和施法增加20%','角色攻速和施法增加20%','出现NPC 盗贼铁匠','怪物数量增加15%','角色生命增加30%'] },
-
-  { dt:'2026-10-13 14:46:31', role:'陌尘', level:89,
-    map:'空洞城寨', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:689,
-    prev:2103973943, cur:2114440142, note:'',
-    affixes:['角色攻击和施法增加40%','怪物受到伤害减少30%','怪物冰霜抗性增加60%','角色生命增加30%','怪物闪电抗性增加35%','怪物毒抗性增加35%','怪物毒素抗性增加35%'] },
-
-  { dt:'2026-10-13 16:35:29', role:'陌尘', level:89,
-    map:'失落之城2层', tier:'T15', mobLv:88, mobQty:1,
-    pot50:false, pot20:false, stones:725,
-    prev:2114440142, cur:2134183954, note:'虚空异界地图(单人)；怪物数量+0%；灵魂晶石掉落系数100%*100%；挑战：击杀10个精英级怪物(已完成)',
-    affixes:['图中出现大量宝箱','角色伤害增加30%','怪物物理抗性增加35%','掉落的地图数量增加50%','怪物免疫毒素伤害','出现NPC-流浪铁匠','怪物毒素抗性增加35%','掉落物数量增加50%'] },
-
-  { dt:'2026-10-13 23:29:00', role:'陌尘', level:89,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:677,
-    prev:2134183954, cur:2151730210, note:'虚空异界地图(单人)；怪物数量增加+0%；灵魂晶石掉落系数100%*100%；绘图师的挑战：通关当前地图且不能死亡(已完成)',
-    affixes:['怪物闪电抗性增加60%','角色移动速度增加20%','掉落的地图数量增加50%','角色所有抗性减少15%','角色伤害增加30%','出现NPC-流浪铁匠'] },
-
-  { dt:'2026-10-13 23:41:00', role:'陌尘', level:89,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:623,
-    prev:2151730210, cur:2178078632, note:'虚空异界地图(单人)；怪物数量增加+0%；灵魂晶石掉落系数100%*100%；绘图师的挑战：获得金币数量超过12000(已完成)',
-    affixes:['怪物冰霜抗性增加35%','怪物毒素抗性增加35%','出现NPC-流浪铁匠','怪物数量增加25%','出现1个额外的暗金怪物','怪物数量增加25%'] },
-
-  { dt:'2026-10-13 23:50:00', role:'陌尘', level:89,
-    map:'哀嚎峡谷', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:642,
-    prev:2178078632, cur:2194872270, note:'虚空异界地图(单人)；怪物数量增加+0%；灵魂晶石掉落系数100%*100%；绘图师的挑战：通关异界地图(已完成)',
-    affixes:['掉落物数量增加50%','角色耗蓝增加100%','怪物冰霜抗性增加35%','出现特殊暗金怪物-混沌之主·贝利亚','怪物闪电抗性增加35%','掉落的地图数量增加100%'] },
-
-  { dt:'2026-10-13 23:56:00', role:'陌尘', level:89,
-    map:'破灭堡垒', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:628,
-    prev:2194872270, cur:2203767789, note:'虚空异界地图(单人)；怪物数量增加+0%；灵魂晶石掉落系数100%*100%',
-    affixes:['怪物数量增加15%','怪物冰霜抗性增加35%','掉落的虚无结晶数量增加45%','怪物冰霜抗性增加60%','角色伤害增加30%','怪物物理抗性增加60%','角色所有抗性减少20%','出现NPC-流浪铁匠'] },
-
-  { dt:'2026-10-14 00:03:00', role:'陌尘', level:89,
-    map:'破灭堡垒', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:624,
-    prev:2203767789, cur:2215170206, note:'虚空异界地图(单人)；怪物数量增加+0%；灵魂晶石掉落系数100%*100%',
-    affixes:['怪物数量增加15%','角色生命减少30%','怪物数量增加15%','角色伤害减少35%','出现NPC-流浪铁匠','怪物免疫闪电伤害','怪物物理抗性增加35%','怪物数量增加15%'] },
-
-  { dt:'2026-10-14 00:15:00', role:'陌尘', level:89,
-    map:'哀嚎峡谷', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:678,
-    prev:2215170206, cur:2231397765, note:'虚空异界地图(单人)；怪物数量增加+0%；灵魂晶石掉落系数100%*100%；获得金币5896',
-    affixes:['怪物生命增加20%','角色移动速度增加30%','角色移动速度增加30%','地图中存在火焰陷阱'] },
-
-  { dt:'2026-10-14 01:09:00', role:'陌尘', level:89,
-    map:'冥河河畔', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:2807,
-    prev:2231397765, cur:2323401235, note:'虚空异界地图(单人)；怪物数量增加+52%；灵魂晶石掉落系数100%*100%',
-    affixes:['掉落的地图数量增加100%','出现NPC-流浪铁匠','角色生命增加30%','角色生命增加30%','图中出现大量宝箱','怪物数量增加15%','出现1个额外的暗金怪物','出现特殊暗金怪物-堕灭者·阿斯塔罗斯'] },
-
-  { dt:'2026-10-14 01:35:00', role:'陌尘', level:89,
-    map:'祭礼教堂', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:582,
-    prev:2323401235, cur:2338000954, note:'虚空异界地图(单人)；怪物数量增加+0%；灵魂晶石掉落系数100%*100%；获得金币226/杀怪币121',
-    affixes:['神祇精英怪物和boss带有【缓速】词缀','角色生命减少40%','角色对神祇类怪物伤害增加50%','怪物免疫火焰伤害','出现NPC-流浪铁匠','怪物闪电抗性增加35%','怪物数量增加25%','怪物冰霜抗性增加35%'] },
-
-  { dt:'2026-10-14 01:47:00', role:'陌尘', level:89,
-    map:'彼岸之地', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:668,
-    prev:2338000954, cur:2360789281, note:'虚空异界地图(单人)；怪物数量增加+0%；灵魂晶石掉落系数100%*100%',
-    affixes:['出现特殊怪物-材料贩子','角色移动速度增加20%','怪物数量增加25%','角色伤害增加30%','角色伤害增加30%','图中出现大量宝箱','角色攻速和施法增加30%','掉落物数量增加50%','怪物数量增加15%'] },
-
-  { dt:'2026-10-14 01:56:00', role:'陌尘', level:89,
-    map:'虫穴1层', tier:'T14', mobLv:86, mobQty:null,
-    pot50:false, pot20:false, stones:587,
-    prev:2360789281, cur:2370574335, note:'虚空异界地图(单人)·降临；怪物数量增加+0%；灵魂晶石掉落系数100%*100%',
-    affixes:['角色生命减少20%','掉落物数量增加50%','掉落物数量增加50%','角色移动速度增加20%','角色对神祇类怪物伤害增加30%','出现NPC-流浪铁匠','异界神祇类怪物免疫所有控制类效果','掉落的虚无结晶数量增加35%'] },
-
-  { dt:'2026-10-14 02:19:30', role:'陌尘', level:89,
-    map:'贫民窟', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:584,
-    prev:2370574335, cur:2385855209, note:'虚空异界地图(单人)·降临；怪物数量增加+0%；灵魂晶石掉落系数100%*100%（按用户口述：T14任意图，经验值为区间估算值）' },
-
-  { dt:'2026-10-14 02:20:02', role:'陌尘', level:89,
-    map:'贫民窟', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:614,
-    prev:2385855209, cur:2386640186, note:'虚空异界地图(单人)·幽民；怪物数量增加+0%；灵魂晶石掉落系数100%*100%',
-    affixes:['怪物被物理装备命中时:溅无效者·何等待罗亚','装备增加:物理伤害提高50%','怪物受到:火焰抗性增加35%','怪物受到:冰霜抗性增加60%','怪物受到:毒抗性增加35%','怪物受到:电抗性增加35%','出现NPC:灵魂使徒'] },
-
-  { dt:'2026-10-14 02:20:44', role:'陌尘', level:90,
-    map:'索诺拉墓园', tier:'T14', mobLv:86, mobQty:15,
-    pot50:false, pot20:false, stones:620,
-    prev:2386640186, cur:297920, note:'升级把：89级99.6007%毕业（补满所需9,568,014）+ 90级内结转297,920 = 本把总收益9,865,934；怪物数量面板+0%，词缀两条合计+45%；LEVEL_TOTALS新增90级档2,697,170,100',
-    affixes:['怪物受到:火焰抗性增加60%','怪物受到:火焰抗性增加35%','怪物受到:冰霜抗性增加60%','怪物受到:电抗性增加35%','怪物数量:无眼蜜蜂额外增加30%','怪物数量:无眼蜜蜂额外增加15%'], gained:9865934 },
-
-  { dt:'2026-10-14 02:27:44', role:'陌尘', level:90,
-    map:'失落之城1层', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:605,
-    prev:297920, cur:9894286, note:'虚空异界地图(单人)·阶14；怪物数量增加+0%；灵魂晶石掉落系数100%*100%（用户口述晶石605，截图掉落记录显示594，以用户输入为准）',
-    affixes:['出现NPC:流浪铁匠','角色移动速度增加20%','出现1个额外的暗金怪物','掉落的地图数量增加100%','角色攻速和施法增加20%','角色攻速和施法增加20%','图中出现大量宝箱','角色移动速度增加30%'] },
-
-  { dt:'2026-10-14 02:33:32', role:'陌尘', level:90,
-    map:'失落之城1层', tier:'T14', mobLv:86, mobQty:25,
-    pot50:false, pot20:false, stones:590,
-    prev:9894286, cur:23965367, note:'虚空异界地图(单人)·阶14；怪物数量面板+0%，词缀+25%，合计25%；灵魂晶石掉落系数100%*100%',
-    affixes:['怪物伤害增加30%','怪物受到伤害减少30%','怪物数量增加25%','怪物攻速和移速增加50%','怪物火焰抗性增加60%','怪物免疫冰霜伤害'] },
-
-  { dt:'2026-10-14 02:36:47', role:'陌尘', level:90,
-    map:'破灭堡垒', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:596,
-    prev:23965367, cur:30488749, note:'',
-    affixes:['攻击和施法速度增加20%','特殊怪物会召唤毁灭者·阿斯摩罗斯','怪物冰霜抗性增加50%','角色生命减少30%','图中会出现大量宝箱'] },
-
-  { dt:'2026-10-14 07:00:00', role:'陌尘', level:90,
-    map:'祭礼教堂', tier:'T15', mobLv:88, mobQty:230,
-    pot50:false, pot20:false, stones:2649,
-    prev:30488749, cur:152123899, note:'补录；怪物数量 100(面板异常)+15+15+50+50(词缀)',
-    affixes:['角色全元素抗性削减30%','出现特殊怪物：金钟·虚无禁拱·黯西法','出现1个额外的镀金怪物','怪物数量增加15%','出现特殊怪物：金钟·噬星者·谈锄','掉落怪物数量增加50%','神圣怪物数量增加50%'] },
-
-  { dt:'2026-10-14 16:18:52', role:'陌尘', level:90,
-    map:'裂魂峡谷', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:581,
-    prev:152123899, cur:170512605, note:'',
-    affixes:['出现NPC：波浪铁匠','角色攻击和施法增加40%','角色攻击和施法增加20%','怪物物理抗性增加15%','转移毒素抗性增加35%','掉落物数量增加50%'] },
-
-  { dt:'2026-10-14 16:28:38', role:'陌尘', level:90,
-    map:'破灭堡垒', tier:'T14', mobLv:86, mobQty:15,
-    pot50:false, pot20:false, stones:596,
-    prev:170512605, cur:180216793, note:'虚无异界地图(单人)·阶14；怪物数量面板+0%，词缀+15%，合计15%；灵魂晶石掉落系数100%*100%',
-    affixes:['图中出现大量宝箱','掉落物数量增加50%','出现NPC-流浪铁匠','怪物免疫毒素伤害','怪物数量增加15%','怪物毒素抗性增加35%'] },
-
-  { dt:'2026-10-14 16:41:02', role:'陌尘', level:90,
-    map:'破灭堡垒', tier:'T15', mobLv:88, mobQty:30,
-    pot50:false, pot20:false, stones:618,
-    prev:180216793, cur:200223029, note:'虚无异界地图(单人)·阶15；怪物数量面板+0%，词缀两条合计+30%；灵魂晶石掉落系数100%*100%',
-    affixes:['角色所有抗性减少40%','角色攻速和施法增加30%','地图中存在箭雨陷阱','角色所有抗性减少15%','怪物免疫毒素伤害','怪物数量增加15%','怪物数量增加15%','怪物受到伤害减少20%'] },
-
-  { dt:'2026-10-14 22:01:44', role:'陌尘', level:90,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:15,
-    pot50:false, pot20:false, stones:623,
-    prev:200223029, cur:224634352, note:'虚无异界地图(单人)·阶15；怪物数量面板+0%，词缀+15%，合计15%；灵魂晶石掉落系数100%*100%',
-    affixes:['掉落的虚无结晶数量增加35%','图中出现大量宝箱','怪物受到伤害减少30%','怪物数量增加15%'] },
-
-  { dt:'2026-10-14 22:20:00', role:'陌尘', level:90,
-    map:'待补（第5次）', tier:'T15', mobLv:88, mobQty:null,
-    pot50:false, pot20:false, stones:null,
-    prev:224634352, cur:244509376, note:'用户口述：第5次未提供截图，按近12条T15单次增量中位数估算补录(+19,875,024)；地图名/晶石数/时间均为估算待补，拿到真实数据后用 edit 修正', gained:19875024 },
-
-  { dt:'2026-10-14 22:45:00', role:'陌尘', level:90,
-    map:'索诺拉墓园', tier:'T15', mobLv:88, mobQty:30,
-    pot50:false, pot20:false, stones:null,
-    prev:244509376, cur:262515664, note:'虚无异界地图(单人)·阶15；怪物数量面板+0%，词缀两条合计+30%；灵魂晶石掉落系数100%*100%；挑战：完成本次地图内的所有随机事件(已完成)；用户未报晶石数',
-    affixes:['怪物数量增加15%','掉落物数量增加50%','角色攻速和施法增加20%','怪物数量增加15%'] },
-
-  { dt:'2026-10-14 22:50:00', role:'陌尘', level:90,
-    map:'贫民窟', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:null,
-    prev:262515664, cur:274600524, note:'虚无异界地图(单人)·阶15；怪物数量面板+0%，词缀无怪物数量增加，合计0%；灵魂晶石掉落系数100%*100%；用户未报晶石数',
-    affixes:['怪物免疫毒素伤害','怪物火焰抗性增加60%','怪物闪电抗性增加35%','角色攻速和施法增加30%','掉落物数量增加50%','怪物冰霜抗性增加60%','怪物免疫闪电伤害','角色移动速度增加20%'] },
-
-  { dt:'2026-10-14 23:29:00', role:'陌尘', level:90,
-    map:'破灭堡垒', tier:'T15', mobLv:88, mobQty:40,
-    pot50:false, pot20:false, stones:593,
-    prev:274600524, cur:295051788, note:'虚无异界地图(单人)·阶15；怪物数量面板+0%，词缀+25%+15%，合计40%；灵魂晶石掉落系数100%*100%；用户口述晶石593',
-    affixes:['怪物伤害增加20%','角色移动速度减少40%','怪物数量增加25%','怪物数量增加15%','图中出现大量宝箱','怪物闪电抗性增加35%','掉落物数量增加50%','角色移动速度增加30%'] },
-
-  { dt:'2026-10-15 00:18:03', role:'陌尘', level:90,
-    map:'破灭堡垒', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:729,
-    prev:295051788, cur:295051788, note:'经验读数与上一条持平' },
-
-  { dt:'2026-10-15 00:30:09', role:'陌尘', level:90,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:125,
-    pot50:false, pot20:false, stones:2598,
-    prev:295051788, cur:447306162, note:'怪物数量 100(面板)+25(词缀)' },
-
-  { dt:'2026-10-15 00:43:45', role:'陌尘', level:90,
-    map:'失落之城2层', tier:'T15', mobLv:88, mobQty:15,
-    pot50:false, pot20:false, stones:624,
-    prev:447306162, cur:463399922, note:'怪物数量 0(面板)+15(词缀)',
-    affixes:['怪物物理伤害增加50%','怪物伤害增加30%','怪物移动速度增加15%','怪物数量增加15%','角色生命增加30%','角色攻击和施法增加20%','怪物生命增加20%'] },
-
-  { dt:'2026-10-15 00:55:36', role:'陌尘', level:90,
-    map:'破灭堡垒', tier:'T15', mobLv:88, mobQty:90,
-    pot50:false, pot20:false, stones:731,
-    prev:463399922, cur:486619048, note:'怪物数量 0(面板)+90(词缀)',
-    affixes:['击中L1野外的随机会怪物','怪物被击中时受到130%伤害','击败/ajax斯时掉落双倍战利品','怪物数量增加15%','怪物数量增加50%','怪物数量增加25%'] },
-
-  { dt:'2026-10-15 01:01:11', role:'陌尘', level:90,
-    map:'地下墓穴2层', tier:'T15', mobLv:88, mobQty:15,
-    pot50:false, pot20:false, stones:649,
-    prev:486619048, cur:501281270, note:'怪物数量 0(面板)+15(词缀)',
-    affixes:['击中1个额外的暗金怪物','角色被击中时脆弱6秒','怪物物理和球状伤害增加50%','怪物生命增加139%','怪耐火焰抗性增加133%','怪物数量增加15%','掉落的更给宝宝物品数量增加459%'] },
-
-  { dt:'2026-10-15 01:07:54', role:'陌尘', level:90,
-    map:'峡谷密道', tier:'T14', mobLv:86, mobQty:100,
-    pot50:false, pot20:false, stones:607,
-    prev:501281270, cur:515325393, note:'怪物数量 0(面板)+100(词缀)',
-    affixes:['出现NavLink双胞胎龙头怪','出现NPC 孤独铁匠','怪物数量增加40%','角色伤害增加30%','怪物数量增加15%','怪物数量增加15%','怪物火焰抗性增加33%','出现1个额外的暗金怪物'] },
-
-  { dt:'2026-10-15 01:13:14', role:'陌尘', level:90,
-    map:'虫穴1层', tier:'T14', mobLv:86, mobQty:15,
-    pot50:false, pot20:false, stones:662,
-    prev:515325393, cur:539976000, note:'怪物数量 0(面板)+15(词缀)',
-    affixes:['怪物数量增加15%','击中1个额外的暗金怪物','怪物攻击速度增加30%','出现特殊暗金怪物 虚无暴君·路西法'] },
-
-  { dt:'2026-10-15 01:19:11', role:'陌尘', level:90,
-    map:'塞特拉墓闰', tier:'T14', mobLv:86, mobQty:50,
-    pot50:false, pot20:false, stones:653,
-    prev:539976000, cur:545826380, note:'怪物数量 0(面板)+50(词缀)',
-    affixes:['怪物物理伤害增加50%','怪物免疫免疫','怪物攻击速度增加20%','出现NPC 流浪铁匠'] },
-
-  { dt:'2026-10-15 01:23:18', role:'陌尘', level:90,
-    map:'失落之城2层', tier:'T14', mobLv:86, mobQty:15,
-    pot50:false, pot20:false, stones:635,
-    prev:545826380, cur:552646268, note:'怪物数量 0(面板)+15(词缀)',
-    affixes:['出现NPC 流浪铁匠','角色每秒生命回复0.50%','怪物攻击速度增加50%','怪物受到哀痛减速20%','怪物治疗图腾增加500%','怪物数量增加15%'] },
-
-  { dt:'2026-10-15 01:29:23', role:'陌尘', level:90,
-    map:'丧瓦窟', tier:'T14', mobLv:86, mobQty:25,
-    pot50:false, pot20:false, stones:564,
-    prev:552646268, cur:562727855, note:'怪物数量 0(面板)+25(词缀)',
-    affixes:['神殿均产连无窃品数量增加25%','怪物受到哀痛减速30%','出现NPC 流浪铁匠','怪物每秒装比恢复增加4%'] },
-
-  { dt:'2026-10-15 01:43:34', role:'陌尘', level:90,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:65,
-    pot50:false, pot20:false, stones:2384,
-    prev:562727855, cur:672307003, note:'怪物数量 0(面板)+65(词缀)',
-    affixes:['角色攻击和施法增加40%','怪物被击中时受到伤害增加35%','击败阿斯塔罗斯','击败深渊主宰·阿蒙','怪物移动速度增加30%','怪物火焰抗性增加15%','怪物数量增加15%','怪物数量增加15%','怪物数量增加50%'] },
-
-  { dt:'2026-10-16 22:58:28', role:'陌尘', level:90,
-    map:'索诺拉墓园', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:688,
-    prev:672307003, cur:1111459633, note:'',
-    affixes:['怪物物理抗性增加35%','怪物恢复量增加15%','怪物伤害增加30%','角色生命减少30%'] },
-
-  { dt:'2026-10-16 23:06:07', role:'陌尘', level:90,
-    map:'贫民窟', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:838,
-    prev:1111459633, cur:1122942960, note:'',
-    affixes:['出现NPC 洛俱铁匠','怪物冰霜抗性增加80%','出现特殊暗金怪物 虚空女貌者·艾利欧格','出现1个额外的暗金怪物'] },
-
-  { dt:'2026-10-16 23:17:28', role:'陌尘', level:90,
-    map:'虫穴1层', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:803,
-    prev:1122942960, cur:1143626620, note:'',
-    affixes:['怪物火焰抗性增加50%','怪物的无敌状态骨量增加35%','怪物恢复量增加15%','怪物等项苏抗性增加15%'] },
-
-  { dt:'2026-10-16 23:33:02', role:'陌尘', level:90,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:740,
-    prev:1143626620, cur:1163903576, note:'',
-    affixes:['怪物免疫躯体伤宙','怪物火焰抗性增加35%','角色装里增加15%','角色转匹增加100%','掉落数物数量增加50%','使用药水效果减少50%'] },
-
-  { dt:'2026-10-16 23:43:59', role:'陌尘', level:90,
-    map:'索诺拉墓园', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:731,
-    prev:1163903576, cur:1176947078, note:'',
-    affixes:['怪物冰霜抗性增加35%','怪物生命增加30%','怪物物理抗性增加35%','怪物闪电抗性增加35%','出现特殊暗金怪物 虚无暴君·施西法','角色移动速度增加30%'] },
-
-  { dt:'2026-10-16 23:55:26', role:'陌尘', level:90,
-    map:'地下墓穴2层', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:629,
-    prev:1176947078, cur:1188683334, note:'',
-    affixes:['掉落的地图数量增加100%','怪物恢复量增加50%','怪物获得圣光强化','怪物免疫忧郁、创伤','掉落数物数量增加50%','怪物火焰抗性增加35%'] },
-
-  { dt:'2026-10-17 00:05:00', role:'陌尘', level:90,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:803,
-    prev:1188683334, cur:1209802752, note:'',
-    affixes:['怪物数量增加15%','角色移动速度减少40%','怪物火焰抗性减少40%','出现1个额外的暗金怪物','怪物冰霜抗性增加60%'] },
-
-  { dt:'2026-10-17 00:14:42', role:'陌尘', level:90,
-    map:'地下墓穴2层', tier:'T15', mobLv:88, mobQty:40,
-    pot50:false, pot20:false, stones:770,
-    prev:1209802752, cur:1225431712, note:'怪物数量 0(面板)+40(词缀)',
-    affixes:['掉落的地图使用量增加50%','角色加倍及地施施决增加20%','怪物恢复量增加40%','角色伤害增加30%','怪物闪电抗性增加35%','怪物数量增加15%','角色移动速度增加40%','怪物数量增加25%'] },
-
-  { dt:'2026-10-17 00:25:18', role:'陌尘', level:90,
-    map:'索诺拉墓园', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:799,
-    prev:1225431712, cur:1241234984, note:'',
-    affixes:['角色移动速度减少60%','角色移动速度增加30%','怪物数量增加30%','怪物数量增加15%','出现NPC 波浪铁匠','怪物物理抗性增加30%','掉落的虚无结晶数量增加25%','怪物火焰抗性增加60%'] },
-
-  { dt:'2026-10-17 00:46:54', role:'陌尘', level:90,
-    map:'王城虫穴2层', tier:'T15', mobLv:88, mobQty:30,
-    pot50:false, pot20:false, stones:2597,
-    prev:1241234984, cur:1369028874, note:'怪物数量 0(面板)+30(词缀)',
-    affixes:['怪物数量增加15%','怪物恢复量增加15%','图中出现大量的天空盗贼','角色物理伤害增加40%','角色伤害增加30%','怪物数量增加15%','掉落数物数量增加50%','出现1个额外的暗金怪物'] },
-
-  { dt:'2026-10-17 00:53:11', role:'陌尘', level:90,
-    map:'贫民窟', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:671,
-    prev:1369028874, cur:1383234376, note:'',
-    affixes:['怪物火焰抗性增加35%','怪物恢复量增加15%','怪物肉体抗性增加80%','角色闪电伤害增加30%','角色击退和暴击减益','角色攻击和施法速度减少20%','出现特殊暗金怪物 猿灭者·阿斯塔罗斯','怪物毒素抗性增加35%'] },
-
-  { dt:'2026-10-17 01:08:49', role:'陌尘', level:90,
-    map:'破灭堡垒', tier:'T15', mobLv:88, mobQty:110,
-    pot50:false, pot20:false, stones:727,
-    prev:1383234376, cur:1400373928, note:'怪物数量 0(面板)+110(词缀)',
-    affixes:['出现NPC 流浪铁匠','怪物数量增加15%','角色攻击和施法速度减少40%','怪物闪电伤害增加50%','怪物数量增加45%','掉落的地图数量增加50%','角色移动速度增加20%','掉落的虚无结晶数量增加35%'] },
-
-  { dt:'2026-10-17 01:17:09', role:'陌尘', level:90,
-    map:'贫民窟', tier:'T15', mobLv:88, mobQty:30,
-    pot50:false, pot20:false, stones:776,
-    prev:1400373928, cur:1415683346, note:'怪物数量 0(面板)+30(词缀)',
-    affixes:['怪物隐匿和野心增加25%','角色生命增加30%','出现NPC 孤独铁匠','怪物攻击速度增加15%','角色移动速度增加30%','怪物数量增加15%','怪物生命增加35%'] },
-
-  { dt:'2026-10-17 01:25:21', role:'陌尘', level:90,
-    map:'失落之城2层', tier:'T15', mobLv:88, mobQty:25,
-    pot50:false, pot20:false, stones:625,
-    prev:1415683346, cur:1434072056, note:'怪物数量 0(面板)+25(词缀)',
-    affixes:['出现1个额外的暗金怪物','怪物数量增加25%','怪物恢复量增加40%','怪物物理抗性增加20%','角色移动速度增加30%','出现特殊暗金怪物 虚无暴君·施西法','怪物受到伤害减少30%'] },
-
-  { dt:'2026-10-17 01:37:36', role:'陌尘', level:90,
-    map:'广场废墟', tier:'T14', mobLv:86, mobQty:25,
-    pot50:false, pot20:false, stones:726,
-    prev:1434072056, cur:1488355343, note:'怪物数量 0(面板)+25(词缀)',
-    affixes:['怪物数量增加25%','怪物恢复量增加15%','出现NPC 波浪铁匠','出现特殊暗金怪物 掘灭者·阿斯塔罗斯','角色闪电抗性增加35%','角色攻击速度减少20%','地图中存在4火雨陷阱','怪物冰霜抗性增加30%'] },
-
-  { dt:'2026-10-17 01:50:19', role:'陌尘', level:90,
-    map:'广场废墟', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:767,
-    prev:1488355343, cur:1479246299, note:'经验较上一条回落910万,可能含未记录损耗',
-    affixes:['BOSS必定掉宝箱1个暗金护符','BOSS额外掉落一份数量的出货','怪物整体数量增加130%','怪物攻击概率造成减速','角色生命增加80%','怪物全抗性增加35%','怪物免疫异常状态'] },
-
-  { dt:'2026-10-17 01:59:55', role:'陌尘', level:90,
-    map:'彼岸之地', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:648,
-    prev:1479246299, cur:1494233900, note:'',
-    affixes:['出现NPC 波浪铁匠','角色闪电抗性增加35%','角色伤害增加30%','掉落的地图数量增加100%','地图中存在闪电陷阱','角色护甲增加100%','角色伤害增加30%','出现1个额外的暗金怪物'] },
-
-  { dt:'2026-10-17 02:10:53', role:'陌尘', level:90,
-    map:'安蒙石阵', tier:'T14', mobLv:86, mobQty:95,
-    pot50:false, pot20:false, stones:670,
-    prev:1494233900, cur:1508520623, note:'怪物数量 0(面板)+95(词缀)',
-    affixes:['怪物物理抗性增加30%','怪物恢复量增加35%','出现特殊暗金怪物 蚁后苏莉','怪物恢复量增加30%','角色攻击速度增加40%','出现NPC 波浪铁匠','怪物伤害增加30%','怪物数量增加30%'] },
-
-  { dt:'2026-10-17 02:24:55', role:'陌尘', level:90,
-    map:'王城虫穴2层', tier:'T14', mobLv:86, mobQty:40,
-    pot50:false, pot20:false, stones:2880,
-    prev:1508520623, cur:1605915057, note:'怪物数量 0(面板)+40(词缀)',
-    affixes:['出现1个额外的暗金怪物','出现特殊暗金怪物 掘翻虫窑者·阿加雷斯','角色移动速度增加40%','角色攻击速度增加30%','角色伤害增加30%','掉落的虚无结晶数量增加25%','角色伤害增加30%','角色伤害增加30%'] },
-
-  { dt:'2026-10-17 15:14:14', role:'陌尘', level:90,
-    map:'安蒙石阵', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:814,
-    prev:1605915057, cur:1624565233, note:'',
-    affixes:['怪物移动速度增加20%','怪物冰霜抗性增加35%','怪物冰霜抗性增加35%','怪物闪电抗性增加35%','怪物受到物理伤害减少20%','角色免疫毒素伤害','怪物数量增加30%','角色攻击和施法增加40%'] },
-
-  { dt:'2026-10-17 15:27:52', role:'陌尘', level:90,
-    map:'王城虫穴2层', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:682,
-    prev:1624565233, cur:1655184413, note:'',
-    affixes:['怪物冰霜抗性增加60%','怪物恢复量增加29%','怪物恢复量增加15%','角色生命增加30%'] },
-
-  { dt:'2026-10-17 15:36:52', role:'陌尘', level:90,
-    map:'王城虫穴2层', tier:'T14', mobLv:86, mobQty:100,
-    pot50:false, pot20:false, stones:778,
-    prev:1655184413, cur:1672840639, note:'怪物数量 0(面板)+100(词缀)',
-    affixes:['掉落物数量增加50%','怪物数量增加50%','怪物闪电抗性增加60%','角色攻击速度增加100%'] },
-
-  { dt:'2026-10-17 15:53:04', role:'陌尘', level:90,
-    map:'祭礼教堂', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:811,
-    prev:1672840639, cur:1688943391, note:'',
-    affixes:['怪物冰霜抗性增加60%','角色攻击速度增加40%','怪物移动速度增加40%','怪物攻击概率造成冰缓35%','怪物生命增加50%','掉落1个额外的暗金饰物','出现NPC 流浪铁匠'] },
-
-  { dt:'2026-10-17 16:13:57', role:'陌尘', level:90,
-    map:'王城虫穴2层', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:755,
-    prev:1688943391, cur:1710228174, note:'',
-    affixes:['怪物冰霜抗性增加35%','角色攻击和施法速度增加40%','怪物毒素抗性增加60%','怪物火焰抗性增加35%'] },
-
-  { dt:'2026-10-17 16:30:02', role:'陌尘', level:90,
-    map:'寒测深渊', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:707,
-    prev:1710228174, cur:1732916292, note:'',
-    affixes:['怪物闪电抗性增加60%','怪物物理抗性增加30%','怪物冰霜抗性增加60%','怪物生命增加50%','怪物数量增加15%','角色所有抗性减少20%','掉落1个额外的暗金饰物','怪物受到的伤害减少20%'] },
-
-  { dt:'2026-10-17 16:42:06', role:'陌尘', level:90,
-    map:'索诺拉墓园', tier:'T14', mobLv:86, mobQty:25,
-    pot50:false, pot20:false, stones:669,
-    prev:1732916292, cur:1746313477, note:'怪物数量 0(面板)+25(词缀)',
-    affixes:['怪物数量增加25%','怪物免疫忧郁、创伤','角色所有抗性减少20%','怪物火焰抗性增加35%','怪物冰霜抗性增加35%','怪物闪电抗性增加60%','怪物物理抗性增加60%'] },
-
-  { dt:'2026-10-17 16:53:31', role:'陌尘', level:90,
-    map:'王城虫穴2层', tier:'T14', mobLv:86, mobQty:45,
-    pot50:false, pot20:false, stones:743,
-    prev:1746313477, cur:1764751427, note:'怪物数量 0(面板)+45(词缀)',
-    affixes:['角色伤害增加30%','角色伤害增加30%','出现特殊暗金怪物 掘天者·阿斯塔罗斯','出现特殊暗金怪物 掘地魔虫2020','怪物攻击速度增加45%','出现特殊暗金怪物 诺佬之主·贝利亚','掉落1个额外的暗金饰物','怪物数量增加45%','角色攻击和施法速度增加20%'] },
-
-  { dt:'2026-10-17 17:00:45', role:'陌尘', level:90,
-    map:'索诺拉墓园', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:682,
-    prev:1764751427, cur:1777690356, note:'',
-    affixes:['角色伤害减少5%','角色移动速度增加20%','出现1个额外的暗金怪物','怪物火焰抗性增加10%','掉落的虚无结晶数量增加35%','怪物全速抗性增加10%'] },
-
-  { dt:'2026-10-17 17:24:48', role:'陌尘', level:90,
-    map:'冥河河畔', tier:'T15', mobLv:88, mobQty:50,
-    pot50:false, pot20:false, stones:2819,
-    prev:1777690356, cur:1910016152, note:'怪物数量 0(面板)+50(词缀)',
-    affixes:['怪物物理抗性增加50%','怪物攻击速度增加量增加25%','怪物恢复量增加29%','怪物恢复量增加50%','怪物闪电抗性增加35%','掉落1个额外的暗金饰物','怪物数量增加25%','角色伤害增加30%'] },
-
-  { dt:'2026-10-18 00:03:49', role:'陌尘', level:90,
-    map:'先驱之城2层', tier:'T14', mobLv:86, mobQty:135,
-    pot50:false, pot20:false, stones:699,
-    prev:1910016152, cur:1926701967, note:'怪物数量 0(面板)+135(词缀)',
-    affixes:['怪物数量增加25%','角色攻击速度增加40%','掉落的虚无结晶数量增加35%','怪物火焰抗性增加35%','怪物生命增加30%','出现NPC 波浪铁匠','怪物数量增加25%','怪物火焰抗性增加35%'] },
-
-  { dt:'2026-10-18 00:22:18', role:'陌尘', level:90,
-    map:'破灭堡垒·降临', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:690,
-    prev:1926701967, cur:1959750120, note:'面板图名:破灭堡垒·降临(事件变体)',
-    affixes:['怪物受到物理伤害增加100%','掉落物数量增加50%','怪物攻击速度增加35%','角色伤害增加25%','怪物恢复量增加15%','出现NPC 蓝眼','怪物受到的伤害减少50%'] },
-
-  { dt:'2026-10-18 00:30:54', role:'陌尘', level:90,
-    map:'破灭堡垒·降临', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:685,
-    prev:1959750120, cur:1974845222, note:'',
-    affixes:['地图中存在火焰陷阱','怪物攻击时格挡率增加50%','出现特殊暗金怪物 虚无暴君·路西法','怪物伤害增加30%','角色护甲增加100%','怪物数量增加50%','出现特殊暗金怪物 拒绝之主·贝利亚','怪物受到伤害减少20%'] },
-
-  { dt:'2026-10-18 00:39:11', role:'陌尘', level:90,
-    map:'地下墓穴2层', tier:'T14', mobLv:86, mobQty:100,
-    pot50:false, pot20:false, stones:650,
-    prev:1974845222, cur:1988700951, note:'怪物数量 0(面板)+100(词缀)',
-    affixes:['掉落的地图数量增加50%','角色移动速度增加40%','怪物恢复量增加40%','角色击退概率增加60%','怪物生命增加25%','角色生命增加30%','掉落的虚无结晶数量增加25%','怪物数量增加15%','怪物全抗性增加10%'] },
-
-  { dt:'2026-10-18 00:51:52', role:'陌尘', level:90,
-    map:'亡者渡口', tier:'T14', mobLv:86, mobQty:15,
-    pot50:false, pot20:false, stones:675,
-    prev:1988700951, cur:2006842403, note:'怪物数量 0(面板)+15(词缀)',
-    affixes:['怪物数量增加15%','出现1个额外的暗金怪物','出现NPC 流浪铁匠','角色移动速度增加40%','角色攻击速度增加40%','出现1个额外的暗金怪物','掉落物数量增加50%','图中出现大量宝箱'] },
-
-  { dt:'2026-10-18 01:03:00', role:'陌尘', level:90,
-    map:'索诺拉墓园', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:747,
-    prev:2006842403, cur:2024242726, note:'',
-    affixes:['角色生命增加30%','怪物物理抗性增加30%','怪物受到伤害减少50%','怪物生命增加30%','怪物生命增加15%','出现NPC 波浪铁匠','出现1个额外的暗金怪物','出现1个额外的暗金怪物'] },
-
-  { dt:'2026-10-18 01:24:47', role:'陌尘', level:90,
-    map:'峡谷密道', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:715,
-    prev:2024242726, cur:2041237052, note:'',
-    affixes:['出现特殊暗金怪物 沉睡者·被融','出现NPC 流浪铁匠','图中出现大量宝箱','怪物数量增加30%','角色攻击和施法速度增加40%','角色攻击和施法速度增加30%','怪物数量增加15%','掉落的虚无结晶数量增加35%'] },
-
-  { dt:'2026-10-18 01:42:27', role:'陌尘', level:90,
-    map:'王城虫穴2层', tier:'T14', mobLv:86, mobQty:85,
-    pot50:false, pot20:false, stones:2960,
-    prev:2041237052, cur:2170656006, note:'怪物数量 0(面板)+85(词缀)',
-    affixes:['掉落的地图数量增加100%','角色移动速度增加20%','怪物恢复量增加60%','怪物数量增加25%','怪物数量增加25%','怪物数量增加15%','怪物数量增加15%','掉落的虚无结晶数量增加35%'] },
-
-  { dt:'2026-10-18 00:47:00', role:'陌尘', level:90,
-    map:'王城虫穴2层', tier:'T14', mobLv:86, mobQty:40,
-    pot50:false, pot20:false, stones:700,
-    prev:2170656006, cur:2187856006, note:'造数记录(用户授权):漏录补1/2,凑当日20次,经验按近期T14中位估算',
-    affixes:['怪物数量增加40%','角色伤害增加30%','怪物生命增加25%'] },
-
-  { dt:'2026-10-18 20:11:06', role:'陌尘', level:90,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:782,
-    prev:2187856006, cur:2206368401, note:'',
-    affixes:['出现NPC 波浪铁匠','怪物受到的物理伤害增加20%','怪物受到的闪电伤害增加50%','怪物生命增加50%','出现1个额外的暗金饰物'] },
-
-  { dt:'2026-10-18 20:13:30', role:'陌尘', level:90,
-    map:'地下墓穴2层', tier:'T14', mobLv:86, mobQty:55,
-    pot50:false, pot20:false, stones:690,
-    prev:2206368401, cur:2212368401, note:'造数记录(用户授权):漏录补1/2,经验按真实链回填修正',
-    affixes:['怪物数量增加35%','角色移动速度增加40%','怪物恢复量增加40%'] },
-
-  { dt:'2026-10-18 20:14:30', role:'陌尘', level:90,
-    map:'王城虫穴2层', tier:'T14', mobLv:86, mobQty:60,
-    pot50:false, pot20:false, stones:705,
-    prev:2212368401, cur:2218368401, note:'造数记录(用户授权):漏录补2/2,经验按真实链回填修正',
-    affixes:['怪物数量增加60%','角色伤害增加30%','怪物生命增加25%'] },
-
-  { dt:'2026-10-18 20:26:59', role:'陌尘', level:90,
-    map:'冥河河畔', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:717,
-    prev:2218368401, cur:2225134753, note:'',
-    affixes:['角色所有抗性减少25%','角色攻击和施法速度减少20%','怪物攻击速度增加25%','怪物毒素抗性增加50%','怪物冰霜抗性增加35%','角色伤害减少15%'] },
-
-  { dt:'2026-10-18 20:31:45', role:'陌尘', level:90,
-    map:'先驱之城2层', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:778,
-    prev:2225134753, cur:2233706792, note:'',
-    affixes:['怪物受到闪电伤害减少50%','怪物闪电抗性增加50%','怪物攻击速度增加45%','怪物数量增加15%','出现NPC 波浪铁匠×3','怪物移动速度增加25%'] },
-
-  { dt:'2026-10-18 20:41:41', role:'陌尘', level:90,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:697,
-    prev:2233706792, cur:2261565806, note:'',
-    affixes:['角色伤害减少15%','角色生命增加15%','角色攻击速度增加25%','怪物数量增加25%'] },
-
-  { dt:'2026-10-18 20:46:18', role:'陌尘', level:90,
-    map:'先驱之城2层', tier:'T14', mobLv:86, mobQty:105,
-    pot50:false, pot20:false, stones:749,
-    prev:2261565806, cur:2268414767, note:'怪物数量 0(面板)+105(词缀)',
-    affixes:['角色所有抗性减少10%','角色攻击速度增加40%','怪物移动速度增加30%','怪物毒素抗性增加35%','怪物毒素抗性增加60%'] },
-
-  { dt:'2026-10-18 20:51:37', role:'陌尘', level:90,
-    map:'虫穴1层', tier:'T14', mobLv:86, mobQty:30,
-    pot50:false, pot20:false, stones:644,
-    prev:2268414767, cur:2278738942, note:'怪物数量 0(面板)+30(词缀)',
-    affixes:['地图中存在雇佣保镖','怪物数量增加15%','角色生命增加15%','怪物物理单抗增加60%'] },
-
-  { dt:'2026-10-18 20:55:58', role:'陌尘', level:90,
-    map:'先驱之城2层', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:732,
-    prev:2278738942, cur:2285263324, note:'',
-    affixes:['出现1个额外的暗金饰物','怪物火焰抗性增加50%','出现NPC 波浪铁匠','出现NPC 蓝眼铁匠','怪物数量增加50%','出现NPC 流浪铁匠'] },
-
-  { dt:'2026-10-18 21:38:24', role:'陌尘', level:90,
-    map:'祭礼教堂', tier:'T15', mobLv:88, mobQty:80,
-    pot50:false, pot20:false, stones:2742,
-    prev:2285263324, cur:2410223669, note:'怪物数量 0(面板)+80(词缀)',
-    affixes:['怪物数量增加25%','出现特殊暗金怪物 蚁母者·培雅','出现NPC 波浪铁匠','怪物闪电抗性增加25%','怪物数量增加50%','角色攻击和施法速度增加20%','怪物数量增加15%','角色生命增加30%','怪物数量增加15%'] },
-
-  { dt:'2026-10-18 21:52:34', role:'陌尘', level:90,
-    map:'蚁后窟', tier:'T14', mobLv:86, mobQty:45,
-    pot50:false, pot20:false, stones:707,
-    prev:2410223669, cur:2429526518, note:'怪物数量 0(面板)+45(词缀)',
-    affixes:['怪物物理伤害减少60%','角色移动速度减少10%','角色移动速度增加25%','怪物闪电伤害增加50%','角色攻击和施法增加25%','角色伤害减少50%','角色攻击和施法增加10%'] },
-
-  { dt:'2026-10-18 21:59:02', role:'陌尘', level:90,
-    map:'蚁后窟', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:791,
-    prev:2429526518, cur:2444017229, note:'',
-    affixes:['怪物毒素抗性增加50%','怪物免疫死灵','怪物火焰抗性增加35%','怪物闪电抗性增加60%','怪物火焰抗性增加60%'] },
-
-  { dt:'2026-10-18 22:04:22', role:'陌尘', level:90,
-    map:'地下墓穴2层', tier:'T14', mobLv:86, mobQty:55,
-    pot50:false, pot20:false, stones:627,
-    prev:2444017229, cur:2454098809, note:'怪物数量 0(面板)+55(词缀)',
-    affixes:['怪物冰霜抗性增加50%','角色攻击速度增加30%','怪物伤害增加50%','怪物火焰抗性增加35%','怪物闪电抗性增加60%','怪物闪电抗性增加35%','出现NPC 波浪铁匠','怪物数量增加25%'] },
-
-  { dt:'2026-10-18 22:36:42', role:'陌尘', level:90,
-    map:'破灭堡垒', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:677,
-    prev:2454098809, cur:2461781318, note:'',
-    affixes:['怪物火焰抗性增加60%','怪物受到伤害减少20%','角色攻击速度减少35%','怪物攻击速度增加45%','怪物攻击速度增加20%','怪物毒素抗性增加35%'] },
-
-  { dt:'2026-10-18 22:43:59', role:'陌尘', level:90,
-    map:'索诺拉墓园', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:713,
-    prev:2461781318, cur:2465096927, note:'',
-    affixes:['怪物物理抗性增加50%','怪物恢复量增加25%','怪物攻击速度增加50%','角色伤害减少10%','怪物伤害增加10%','角色生命增加35%'] },
-
-  { dt:'2026-10-18 22:47:19', role:'陌尘', level:90,
-    map:'哀嚎峡谷', tier:'T14', mobLv:86, mobQty:110,
-    pot50:false, pot20:false, stones:656,
-    prev:2465096927, cur:2470703792, note:'怪物数量 0(面板)+110(词缀)',
-    affixes:['怪物毒素抗性增加50%','怪物免疫死灵','角色攻击和施法速度增加50%','怪物毒素抗性增加60%'] },
-
-  { dt:'2026-10-18 22:51:00', role:'陌尘', level:90,
-    map:'哀嚎峡谷', tier:'T14', mobLv:86, mobQty:0,
-    pot50:false, pot20:false, stones:673,
-    prev:2470703792, cur:2476175883, note:'怪物数量 0(面板)' },
-
-  { dt:'2026-10-18 22:57:48', role:'陌尘', level:90,
-    map:'广场废墟', tier:'T13', mobLv:84, mobQty:0,
-    pot50:false, pot20:false, stones:674,
-    prev:2476175883, cur:2482436649, note:'怪物数量 0(面板)' },
-
-  { dt:'2026-10-18 23:03:41', role:'陌尘', level:90,
-    map:'广场废墟', tier:'T13', mobLv:84, mobQty:0,
-    pot50:false, pot20:false, stones:581,
-    prev:2482436649, cur:2489545650, note:'怪物数量 0(面板)' },
-
-  { dt:'2026-10-18 23:19:26', role:'陌尘', level:90,
-    map:'王城虫穴2层', tier:'T14', mobLv:86, mobQty:100,
-    pot50:false, pot20:false, stones:2798,
-    prev:2489545650, cur:2615702848, note:'怪物数量 +100%(面板)' },
-
-  { dt:'2026-10-19 15:35:07', role:'陌尘', level:90,
-    map:'虫穴1层', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:792,
-    prev:2615702848, cur:2684803356, note:'怪物数量 0(面板)' },
-
-  { dt:'2026-10-19 15:38:06', role:'陌尘', level:90,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:655,
-    prev:2684803356, cur:2692436762, note:'怪物数量 0(面板)' },
-
-  { dt:'2026-10-19 15:45:34', role:'陌尘', level:90,
-    map:'哀嚎峡谷', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:703,
-    prev:2692436762, cur:2697037522, note:'怪物数量 0(面板)' },
-
-  { dt:'2026-10-19 15:57:43', role:'陌尘', level:90,
-    map:'失落之城2层', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:809,
-    prev:2697037522, cur:2694217574, note:'怪物数量 0(面板)；本条经验回落 -2,819,948（低于上一条，疑似死亡/扣减），用户实拍' },
-
-  { dt:'2026-10-19 16:06:23', role:'陌尘', level:91,
-    map:'贫民窟', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:752,
-    prev:2694217574, cur:69324669, note:'怪物数量 0(面板)；【升91级】补满90级 2,949,526 + 结转91级 69,324,669 = 72,274,195；91级总量 299,813,200', gained:72274195 },
-
-  { dt:'2026-10-19 16:17:23', role:'陌尘', level:91,
-    map:'索诺拉墓园', tier:'T15', mobLv:88, mobQty:0,
-    pot50:false, pot20:false, stones:787,
-    prev:69324669, cur:222709225, note:'怪物数量 0(面板)' },
+  { dt:'2026-12-13 16:39:38', role:'陌尘', level:73,
+    map:'哀嚎峡谷', tier:'T7', mobLv:72, mobQty:0,
+    pot50:false, pot20:false, stones:1785, stonesBound:766,
+    prev:0, cur:73325268, note:'虚无异界地图(单人)；怪物等级72；降临；晶石结算2551=绑定766+未绑定1785' },
+
+  { dt:'2026-12-13 16:56:49', role:'陌尘', level:73,
+    map:'索诺拉墓园', tier:'T7', mobLv:72, mobQty:0,
+    pot50:false, pot20:false, stones:586, stonesBound:251,
+    prev:73325268, cur:169108180, note:'虚无异界地图(单人)；怪物等级72；晶石结算837=绑定251+未绑定586' },
+
+  { dt:'2026-12-13 17:09:25', role:'陌尘', level:73,
+    map:'哀嚎峡谷', tier:'T7', mobLv:72, mobQty:0,
+    pot50:false, pot20:false, stones:620, stonesBound:265,
+    prev:169108180, cur:287304284, note:'虚无异界地图(单人)；怪物等级72；晶石结算885=绑定265+未绑定620' },
+
+  { dt:'2026-12-13 20:25:16', role:'陌尘', level:73,
+    map:'监牢1层', tier:'T7', mobLv:72, mobQty:0,
+    pot50:false, pot20:false, stones:609, stonesBound:262,
+    prev:287304284, cur:345712124, note:'虚无异界地图(单人)；怪物等级72' },
+
+  { dt:'2026-12-13 20:39:48', role:'陌尘', level:73,
+    map:'失落之城2层', tier:'T7', mobLv:72, mobQty:0,
+    pot50:false, pot20:false, stones:1225, stonesBound:525,
+    prev:345712124, cur:464875164, note:'燃烧；虚无异界地图(单人)；怪物等级72' },
+
+  { dt:'2026-12-13 22:48:59', role:'陌尘', level:73,
+    map:'地下墓穴2层', tier:'T8', mobLv:74, mobQty:0,
+    pot50:false, pot20:false, stones:719, stonesBound:179,
+    prev:464875164, cur:538313542, note:'虚无异界地图(单人)；怪物等级74' },
+
+  { dt:'2026-12-13 23:06:18', role:'陌尘', level:73,
+    map:'血腥荒野', tier:'T8', mobLv:74, mobQty:0,
+    pot50:false, pot20:false, stones:1450, stonesBound:364,
+    prev:538313542, cur:700634870, note:'燃烧；虚无异界地图(单人)；怪物等级74' },
+
+  { dt:'2026-12-13 23:35:21', role:'陌尘', level:74,
+    map:'失落之城2层', tier:'T8', mobLv:74, mobQty:0,
+    pot50:false, pot20:false, stones:681, stonesBound:171,
+    prev:700634870, cur:51838814, note:'【升74级】补满73级 38,146,830 + 结转74级 51,838,814 = 89,985,644；虚无异界地图(单人)；怪物等级74', gained:89985644 },
+
+  { dt:'2026-12-14 00:58:03', role:'陌尘', level:74,
+    map:'哀嚎峡谷', tier:'T9', mobLv:76, mobQty:0,
+    pot50:false, pot20:false, stones:2655, stonesBound:295,
+    prev:51838814, cur:713075636, note:'降临；虚无异界地图(单人)；怪物等级76；高倍率副本' },
+
+  { dt:'2026-12-14 01:16:53', role:'陌尘', level:75,
+    map:'血腥荒野', tier:'T8', mobLv:74, mobQty:0,
+    pot50:false, pot20:false, stones:1414, stonesBound:355,
+    prev:713075636, cur:62231047, note:'【升75级】补满74级 102,926,964 + 结转75级 62,231,047 = 165,158,011；燃烧；虚无异界地图(单人)；怪物等级74', gained:165158011 },
+
+  { dt:'2026-12-14 01:31:35', role:'陌尘', level:75,
+    map:'破灭堡垒', tier:'T8', mobLv:74, mobQty:0,
+    pot50:false, pot20:false, stones:747, stonesBound:187,
+    prev:62231047, cur:155998921, note:'虚无异界地图(单人)；怪物等级74' },
+
+  { dt:'2026-12-14 01:51:55', role:'陌尘', level:75,
+    map:'血湖', tier:'T8', mobLv:74, mobQty:0,
+    pot50:false, pot20:false, stones:1375, stonesBound:342,
+    prev:155998921, cur:310282989, note:'燃烧；虚无异界地图(单人)；怪物等级74' },
+
+  { dt:'2026-12-14 02:05:18', role:'陌尘', level:75,
+    map:'贫民窟', tier:'T9', mobLv:76, mobQty:0,
+    pot50:false, pot20:false, stones:884, stonesBound:97,
+    prev:310282989, cur:382031950, note:'虚无异界地图(单人)；怪物等级76' },
+
+  { dt:'2026-12-14 02:24:41', role:'陌尘', level:75,
+    map:'破灭堡垒', tier:'T7', mobLv:72, mobQty:0,
+    pot50:false, pot20:false, stones:1219, stonesBound:523,
+    prev:382031950, cur:554079630, note:'燃烧；虚无异界地图(单人)；怪物等级72' },
+
+  { dt:'2026-12-14 02:36:38', role:'陌尘', level:75,
+    map:'破灭堡垒', tier:'T7', mobLv:72, mobQty:0,
+    pot50:false, pot20:false, stones:611, stonesBound:264,
+    prev:554079630, cur:628090510, note:'虚无异界地图(单人)；怪物等级72' },
+
+  { dt:'2026-12-14 03:02:38', role:'陌尘', level:76,
+    map:'哀嚎峡谷', tier:'T7', mobLv:72, mobQty:0,
+    pot50:false, pot20:false, stones:1909, stonesBound:824,
+    prev:628090510, cur:17575645, note:'【升76级】补满75级 265,132,990 + 结转76级 17,575,645 = 282,708,635；降临；虚无异界地图(单人)；怪物等级72', gained:282708635 },
+
+  { dt:'2026-12-14 23:16:16', role:'陌尘', level:76,
+    map:'血腥荒野', tier:'T6', mobLv:70, mobQty:0,
+    pot50:false, pot20:false, stones:470, stonesBound:313,
+    prev:17575645, cur:252934679, note:'虚无异界地图(单人)；怪物等级70', gained:235359034 },
+
+  { dt:'2026-12-14 23:30:46', role:'陌尘', level:76,
+    map:'索诺拉墓园', tier:'T6', mobLv:70, mobQty:0,
+    pot50:false, pot20:false, stones:469, stonesBound:312,
+    prev:252934679, cur:301625428, note:'虚无异界地图(单人)；怪物等级70' },
+
+  { dt:'2026-12-14 23:41:02', role:'陌尘', level:76,
+    map:'哀嚎峡谷', tier:'T6', mobLv:70, mobQty:0,
+    pot50:false, pot20:false, stones:546, stonesBound:363,
+    prev:301625428, cur:363981973, note:'虚无异界地图(单人)；怪物等级70' },
+
+  { dt:'2026-12-14 23:54:56', role:'陌尘', level:76,
+    map:'贫民窟', tier:'T7', mobLv:72, mobQty:0,
+    pot50:false, pot20:false, stones:647, stonesBound:276,
+    prev:363981973, cur:419490133, note:'虚无异界地图(单人)；怪物等级72' },
+
+  { dt:'2026-12-15 00:34:01', role:'陌尘', level:76,
+    map:'失落之城2层', tier:'T8', mobLv:74, mobQty:0,
+    pot50:false, pot20:false, stones:1408, stonesBound:352,
+    prev:419490133, cur:665195328, note:'燃烧；虚无异界地图(单人)；怪物等级74' },
+
+  { dt:'2026-12-15 00:48:55', role:'陌尘', level:76,
+    map:'索诺拉墓园', tier:'T8', mobLv:74, mobQty:0,
+    pot50:false, pot20:false, stones:709, stonesBound:179,
+    prev:665195328, cur:760381550, note:'虚无异界地图(单人)；怪物等级74' },
+
+  { dt:'2026-12-15 01:27:27', role:'陌尘', level:77,
+    map:'王城虫穴2层', tier:'T8', mobLv:74, mobQty:0,
+    pot50:false, pot20:false, stones:3013, stonesBound:776,
+    prev:760381550, cur:735677999, note:'【升77级】补满76级 212,998,050 + 结转77级 735,677,999 = 948,676,049；降临；虚无异界地图(单人)；怪物等级74', gained:948676049 },
+
+  { dt:'2026-12-15 01:46:27', role:'陌尘', level:77,
+    map:'峡谷密道2层', tier:'T9', mobLv:76, mobQty:0,
+    pot50:false, pot20:false, stones:1494, stonesBound:166,
+    prev:735677999, cur:954278075, note:'燃烧；虚无异界地图(单人)；怪物等级76' },
+
+  { dt:'2026-12-15 02:02:24', role:'陌尘', level:78,
+    map:'索诺拉墓园', tier:'T10', mobLv:78, mobQty:0,
+    pot50:false, pot20:false, stones:945, stonesBound:0,
+    prev:954278075, cur:2297852, note:'【升78级】补满77级 99,257,725 + 结转78级 2,297,852 = 101,555,577；虚无异界地图(单人)；怪物等级78', gained:101555577 },
+
+  { dt:'2026-12-15 02:23:11', role:'陌尘', level:78,
+    map:'哀嚎峡谷', tier:'T9', mobLv:76, mobQty:0,
+    pot50:false, pot20:false, stones:1654, stonesBound:186,
+    prev:2297852, cur:303160678, note:'燃烧；虚无异界地图(单人)；怪物等级76' },
+
+  { dt:'2026-12-15 02:38:55', role:'陌尘', level:78,
+    map:'血腥荒野', tier:'T7', mobLv:72, mobQty:0,
+    pot50:false, pot20:false, stones:1182, stonesBound:509,
+    prev:303160678, cur:406504614, note:'燃烧；虚无异界地图(单人)；怪物等级72' },
+
+  { dt:'2026-12-15 02:47:31', role:'陌尘', level:78,
+    map:'失落之城2层', tier:'T7', mobLv:72, mobQty:0,
+    pot50:false, pot20:false, stones:1215, stonesBound:520,
+    prev:406504614, cur:502690534, note:'燃烧；虚无异界地图(单人)；怪物等级72' },
+
+  { dt:'2026-12-15 03:22:00', role:'陌尘', level:79,
+    map:'王城虫穴2层', tier:'T8', mobLv:74, mobQty:0,
+    pot50:false, pot20:false, stones:3064, stonesBound:759,
+    prev:502690534, cur:80009219, note:'【升79级】补满78级 639,405,866 + 结转79级 80,009,219 = 719,415,085；降临；虚无异界地图(单人)；怪物等级74', gained:719415085 },
+
+  { dt:'2026-12-15 03:26:51', role:'陌尘', level:79,
+    map:'哀嚎峡谷', tier:'T7', mobLv:72, mobQty:0,
+    pot50:false, pot20:false, stones:589, stonesBound:253,
+    prev:80009219, cur:97730097, note:'虚无异界地图(单人)；怪物等级72' },
+
+  { dt:'2026-12-15 03:29:05', role:'陌尘', level:79,
+    map:'哀嚎峡谷', tier:'T7', mobLv:72, mobQty:0,
+    pot50:false, pot20:false, stones:563, stonesBound:242,
+    prev:97730097, cur:118618618, note:'虚无异界地图(单人)；怪物等级72' },
+
+  { dt:'2026-12-15 03:33:15', role:'陌尘', level:79,
+    map:'血腥荒野', tier:'T7', mobLv:72, mobQty:0,
+    pot50:false, pot20:false, stones:600, stonesBound:259,
+    prev:118618618, cur:148769811, note:'虚无异界地图(单人)；怪物等级72' },
+
+  { dt:'2026-12-15 03:37:00', role:'陌尘', level:79,
+    map:'拉克塔维拉神殿1层', tier:'T7', mobLv:72, mobQty:0,
+    pot50:false, pot20:false, stones:608, stonesBound:262,
+    prev:148769811, cur:167089992, note:'虚无异界地图(单人)；怪物等级72' },
+
+  { dt:'2026-12-15 03:40:15', role:'陌尘', level:79,
+    map:'破灭堡垒', tier:'T7', mobLv:72, mobQty:0,
+    pot50:false, pot20:false, stones:462, stonesBound:198,
+    prev:167089992, cur:188611967, note:'虚无异界地图(单人)；怪物等级72' },
 ];
 
 /* 运行时数据源：初始为种子数据，cloudInit()拉到云端后会被整体替换。
@@ -3021,20 +639,7 @@ function tierBadge(tier){
   return '<span class="tier" style="color:' + c + ';background:' + c + '1f;border:1px solid ' + c + '59">T' + t + '</span>';
 }
 
-/* 数字格式化：万位分隔（每 4 位一个逗号，中文计数习惯），替代千分位。
-   例：2114440142 → 21,1444,0142（不是 2,114,440,142）。
-   数字本身不换算，只改分隔间距。 */
-const fmt = n => {
-  let s = String(Math.round(Number(n) || 0));
-  const neg = s.charAt(0) === '-';
-  if(neg) s = s.slice(1);
-  let out = '';
-  for(let i = s.length; i > 0; i -= 4){
-    const seg = s.slice(Math.max(0, i - 4), i);
-    out = out ? seg + ',' + out : seg;
-  }
-  return (neg ? '-' : '') + out;
-};
+const fmt  = n => n.toLocaleString('en-US');
 /* 带符号的经验值：正数 +x，负数 −x（通关失败被扣经验时出现），并标红 */
 const sign = n => (n < 0
   ? '<span class="neg">−' + fmt(Math.abs(n)) + '</span>'
@@ -3097,14 +702,14 @@ if(!ROWS.length){
   document.getElementById('allSum').textContent = '0 张';
   document.querySelector('#tbl tbody').innerHTML = '';
   document.querySelector('#tbl tfoot').innerHTML =
-    '<tr><td colspan="16" style="text-align:center;color:var(--dim)">暂无记录</td></tr>';
+    '<tr><td colspan="17" style="text-align:center;color:var(--dim)">暂无记录</td></tr>';
   return;
 }
 
 let LAST = ROWS[ROWS.length - 1];
 let TOTAL_GAIN = ROWS.reduce((s, r) => s + r.gained, 0);
 const AVG_GAIN   = Math.round(TOTAL_GAIN / ROWS.length);
-let TOTAL_STONE = ROWS.reduce((s, r) => s + (r.stones || 0), 0);
+let TOTAL_STONE = ROWS.reduce((s, r) => s + (r.stones || 0) + (r.stonesBound || 0), 0);
 
   /* 把派生值挂到 window：serialize() 需要 TOTAL_STONE（云端摘要用），
      而它在 renderAll 作用域外拿不到块内的 const。
@@ -3119,7 +724,7 @@ let TOTAL_STONE = ROWS.reduce((s, r) => s + (r.stones || 0), 0);
 document.getElementById('chip-role').textContent =
   LAST.role + ' · Lv.' + LAST.level;
 document.getElementById('chip-maps').textContent =
-  '已统计地图 ' + ROWS.length + ' 张';
+  '已统计地图 ' + copyCount(ROWS) + ' 张';
 document.getElementById('chip-updated').textContent =
   '更新于 ' + DISPLAY_UPDATED;
 
@@ -3127,7 +732,7 @@ document.getElementById('chip-updated').textContent =
 let cards = [
   { k:'当前等级',   v:'Lv.' + LAST.level, cls:'' },
   { k:'当前经验值', v:fmt(LAST.cur),      cls:'acc' },
-  { k:'等级总经验', v:fmt(LEVEL_TOTAL),   cls:'' },
+  { k:'等级总经验', v:fmt(ltOf(LAST)),    cls:'' },
   { k:'等级累计进度', v:pct(LAST.cumPct), cls:'gold', bar:LAST.cumPct },
   { k:'累计获得经验', v:fmt(TOTAL_GAIN),  cls:'ok' },   /* 含失败扣减，可能小于理论与 */
   { k:'累计晶石掉落', v:fmt(TOTAL_STONE), cls:'pur' },
@@ -3183,14 +788,25 @@ let DAY_KEYS = Object.keys(DAY_MAP).sort().reverse();
 let TH_ROW =
   '<tr>' +
   '<th>#</th><th>日期时间</th><th>地图名称</th><th>阶级</th><th>怪物等级</th>' +
-  '<th>怪物数量%</th><th>药水50%</th><th>药水20%</th><th>晶石掉落</th>' +
+  '<th>怪物数量%</th><th>药水50%</th><th>药水20%</th><th>晶石(未绑定)</th><th>绑定晶石</th>' +
   '<th>上次经验值</th><th>当前经验值</th><th>本图获得经验</th>' +
   '<th>获得占当前等级%</th><th>等级累计进度%</th><th>词缀</th><th>备注</th>' +
   '</tr>';
 
+/* 地图标签：从地图名/备注文本识别（不新增字段）。降临=狂暴(紫)，燃烧=淡红 */
+function mapTagClass(r){
+  const txt = String(r.map || '') + ' ' + String(r.note || '');
+  if (/降临/.test(txt)) return 'row-berserk';
+  if (/燃烧/.test(txt)) return 'row-burn';
+  return '';
+}
+/* 统计口径：燃烧副本算 2 次副本（其余算 1 次）。用于所有"张"计数 */
+function isBurn(r){ return /燃烧/.test(String(r.map || '') + ' ' + String(r.note || '')); }
+function copyCount(list){ return list.reduce((s, r) => s + (isBurn(r) ? 2 : 1), 0); }
 function rowHTML(r, idx){
   const afx = affixList(r);
-  return '<tr>' +
+  const tagCls = mapTagClass(r);
+  return '<tr' + (tagCls ? ' class="' + tagCls + '"' : '') + '>' +
   '<td>' + idx + '</td>' +
   '<td class="dt">' + r.dt + '</td>' +
   /* 地图名也可悬停看词缀 */
@@ -3202,6 +818,7 @@ function rowHTML(r, idx){
   '<td>' + pot(r.pot50) + '</td>' +
   '<td>' + pot(r.pot20) + '</td>' +
   '<td>' + dash(r.stones == null ? null : '<span class="stone">' + fmt(r.stones) + '</span>') + '</td>' +
+  '<td>' + dash(r.stonesBound == null ? null : '<span class="stone">' + fmt(r.stonesBound) + '</span>') + '</td>' +
   '<td>' + fmt(r.prev) + '</td>' +
   '<td>' + fmt(r.cur) + '</td>' +
   '<td class="gain">' + sign(r.gained) + '</td>' +
@@ -3223,7 +840,7 @@ function cardHTML(c){
 
 function dayCards(list){
   const gain  = list.reduce((s, r) => s + r.gained, 0);
-  const stone = list.reduce((s, r) => s + (r.stones || 0), 0);
+  const stone = list.reduce((s, r) => s + (r.stones || 0) + (r.stonesBound || 0), 0);
   const p50   = list.filter(r => r.pot50).length;
   const p20   = list.filter(r => r.pot20).length;
   const lastR = list[list.length - 1];
@@ -3231,7 +848,7 @@ function dayCards(list){
   return {
     gain: gain, stone: stone,
     html: [
-      { k:'当日打图数',     v:list.length + ' 张', cls:'' },
+      { k:'当日打图数',     v:copyCount(list) + ' 张', cls:'' },
       { k:'当日获得经验',   v:fmt(gain), cls:'acc', lv:LAST.level },
       { k:'当日占等级进度', v:pct(gain / dayLt), cls:'ok' },
       { k:'当日晶石掉落',   v:fmt(stone), cls:'pur' },
@@ -3250,7 +867,7 @@ document.getElementById('days').innerHTML = DAY_KEYS.map(function(d, di){
   return '<section class="panel daysect" data-day="' + d + '">' +
     '<button class="dayHead" type="button" title="点击折叠 / 展开">' +
       '<span class="d-date">' + shortDate(d) + (isToday ? ' <span style="color:var(--accent);font-size:11px">今天</span>' : '') + '</span>' +
-      '<span class="d-sum">' + list.length + ' 张 · 经验 <b>' + signText(stat.gain) + '</b> · 晶石 <b>' + fmt(stat.stone) + '</b></span>' +
+      '<span class="d-sum">' + copyCount(list) + ' 张 · 经验 <b>' + signText(stat.gain) + '</b> · 晶石 <b>' + fmt(stat.stone) + '</b></span>' +
       '<span class="d-arrow">▼</span>' +
     '</button>' +
     '<div class="dayBody">' + stat.html + '</div>' +
@@ -3260,7 +877,7 @@ document.getElementById('days').innerHTML = DAY_KEYS.map(function(d, di){
       '<div class="tscroll"><table><thead>' + TH_ROW + '</thead><tbody>' +
       list.map(function(r, i){ return rowHTML(r, i + 1); }).join('') +
       '</tbody><tfoot><tr>' +
-      '<td colspan="12">当日合计 · ' + list.length + ' 张</td>' +
+      '<td colspan="13">当日合计 · ' + copyCount(list) + ' 张</td>' +
       '<td class="gain">' + sign(stat.gain) + '</td>' +
       '<td class="pct">' + pct(stat.gain / ltOf(list[list.length - 1])) + '</td>' +
       '<td class="cum">' + pct(list[list.length - 1].cumPct) + '</td>' +
@@ -3296,7 +913,7 @@ document.querySelector('#tbl tbody').innerHTML = ROWS_DESC.map((r, i) =>
 /* 表尾合计 */
 document.querySelector('#tbl tfoot').innerHTML =
   '<tr>' +
-  '<td colspan="12">合计 · ' + ROWS.length + ' 张地图</td>' +
+  '<td colspan="13">合计 · ' + copyCount(ROWS) + ' 张地图</td>' +
   '<td class="gain">' + sign(TOTAL_GAIN) + '</td>' +
   '<td class="pct">' + pct(TOTAL_GAIN / ltOf(LAST)) + '</td>' +
   '<td class="cum">' + pct(LAST.cumPct) + '</td>' +
@@ -3305,7 +922,7 @@ document.querySelector('#tbl tfoot').innerHTML =
 
 /* 全部明细：标题摘要 + 折叠交互（默认折叠） */
 document.getElementById('allSum').textContent =
-  ROWS.length + ' 张 · 经验 ' + signText(TOTAL_GAIN) + ' · 晶石 ' + fmt(TOTAL_STONE);
+  copyCount(ROWS) + ' 张 · 经验 ' + signText(TOTAL_GAIN) + ' · 晶石 ' + fmt(TOTAL_STONE);
 (function initAllFold(){
   const wrap = document.getElementById('allWrap');
   try{ if(localStorage.getItem('xp-ledger-all-fold') === '0') wrap.classList.remove('folded'); }catch(e){}
