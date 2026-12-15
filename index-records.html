@@ -1479,6 +1479,12 @@
        把余量从 29px 补到 **39px**（比改前还宽），实测 340px 下 26 张卡零折行。
      本块须位于 1171 行 .switches .sw{font-size:10px} 之后（同特异性，后者胜）。 */
   #cards .vcard .plate .tags .tag{font-size:12px;font-weight:700;line-height:18px;padding:1px 7px}
+  /* v14.7：等级 / 职业标签可点，点击弹独立小窗（与财富值同款） */
+  #cards .vcard .plate .tags .tag[data-lvset],
+  #cards .vcard .plate .tags .tag[data-jobset]{cursor:pointer;transition:.15s}
+  #cards .vcard .plate .tags .tag[data-lvset]:active,
+  #cards .vcard .plate .tags .tag[data-jobset]:active{transform:translateY(1px)}
+  #cards .vcard .plate .tags .tag.empty{border-style:dashed;color:#6b7688;opacity:.72}
   #cards .vcard .plate .tags .tierbox{font-size:12px;font-weight:700;line-height:18px;padding:0 5px}
   #cards .vcard .plate .tags .tierbox .dash{font-size:11px}
   #cards .vcard .switches{gap:4px}
@@ -1573,7 +1579,7 @@
          改版后浏览器可能还显示旧样式。这个小徽标直接印在页面右上角，
          一眼就能确认当前浏览器加载的是哪一版 —— 不必再靠刷新碰运气。
          改动样式时同步更新这里的版本号。 -->
-    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v14.6</span>
+    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v14.7</span>
     <button class="season" id="seasonBtn" type="button"
             title="点击选择赛季：显示各赛季起始时间，点击切换（当前赛季可写，历史归档只读）">
       <span id="seasonStamp">纷争赛季 · S2</span><span class="caret">▾</span>
@@ -1747,6 +1753,27 @@
     <div class="btns">
       <button class="mbtn" type="button" id="wCancel">取消</button>
       <button class="mbtn primary" type="button" id="wOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 浮层：等级 / 职业快捷修改（点击卡面等级或职业标签弹出，v14.7） ========== -->
+<div class="mask" id="ljMask">
+  <div class="modal panel wealth-modal" role="dialog" aria-modal="true" aria-labelledby="ljTitle">
+    <h2 id="ljTitle"><span class="bar"></span>等级 / 职业</h2>
+    <div class="hint" id="ljHint">填写后点确定立即更新卡面</div>
+    <div class="field" id="ljLvField">
+      <label for="ljLevel">等级</label>
+      <input id="ljLevel" type="text" inputmode="numeric" maxlength="6" placeholder="等级（可留空）" autocomplete="off" />
+      <div class="err">等级请填数字</div>
+    </div>
+    <div class="field" id="ljJobField" style="margin-top:8px">
+      <label for="ljJob">职业</label>
+      <input id="ljJob" type="text" maxlength="16" placeholder="职业（可留空）" autocomplete="off" />
+    </div>
+    <div class="btns">
+      <button class="mbtn" type="button" id="ljCancel">取消</button>
+      <button class="mbtn primary" type="button" id="ljOk">确定</button>
     </div>
   </div>
 </div>
@@ -5515,8 +5542,12 @@ function cardHTML(c, i, disp, gc){
     +     '<span class="nm' + (c.name ? '' : ' empty') + (recordedToday(c) ? ' today' : '') + '">'
     +       (c.name ? esc(c.name) : '未命名角色') + '</span>'
     +     '<span class="tags">'
-    +       (c.level !== '' && c.level != null ? '<span class="tag lv">Lv.' + esc(c.level) + '</span>' : '')
-    +       (c.job ? '<span class="tag">' + esc(c.job) + '</span>' : '')
+    +       '<span class="tag lv' + (c.level !== '' && c.level != null ? '' : ' empty') + '" data-lvset="' + i + '" '
+    +         'title="等级' + (c.level !== '' && c.level != null ? '：Lv.' + esc(c.level) : '：未填写') + '（点击修改）">'
+    +         (c.level !== '' && c.level != null ? 'Lv.' + esc(c.level) : 'Lv.—') + '</span>'
+    +       '<span class="tag job' + (c.job ? '' : ' empty') + '" data-jobset="' + i + '" '
+    +         'title="职业' + (c.job ? '：' + esc(c.job) : '：未填写') + '（点击修改）">'
+    +         (c.job ? esc(c.job) : '职业 —') + '</span>'
     +       tierBoxCard(c)
     +     '</span>'
     +   '</div>'
@@ -6753,6 +6784,60 @@ document.getElementById('wMask').addEventListener('click', function(e){
   if(e.target === this) closeWealth();   /* 点空白处关闭 */
 });
 
+/* ---- 等级 / 职业快捷浮层（v14.7）：与财富值同款独立小窗 ----
+   点卡面等级或职业标签弹出，同时带出两项；点哪个就先聚焦哪个。
+   保存只改 c.level / c.job，立刻 render + saveLocal。 */
+let ljEditIdx = -1;
+function openLevelJob(i, which){
+  const c = ACCOUNTS[i]; if(!c) return;
+  ljEditIdx = i;
+  const lv = document.getElementById('ljLevel');
+  const jb = document.getElementById('ljJob');
+  lv.value = (c.level !== '' && c.level != null) ? String(c.level) : '';
+  jb.value = c.job || '';
+  document.getElementById('ljLvField').classList.remove('bad');
+  document.getElementById('ljMask').classList.add('show');
+  const focusEl = (which === 'job') ? jb : lv;
+  setTimeout(function(){ try{ focusEl.focus(); focusEl.select(); }catch(_){} }, 60);
+}
+function closeLevelJob(){
+  document.getElementById('ljMask').classList.remove('show');
+  ljEditIdx = -1;
+}
+function saveLevelJob(){
+  const lvRaw = document.getElementById('ljLevel').value.trim();
+  const jobRaw = document.getElementById('ljJob').value.trim();
+  const lvF = document.getElementById('ljLvField');
+  if(lvRaw !== '' && !/^\d+$/.test(lvRaw)){
+    lvF.classList.add('bad');
+    document.getElementById('ljLevel').focus();
+    return;
+  }
+  lvF.classList.remove('bad');
+  const c = ACCOUNTS[ljEditIdx];
+  if(c){
+    c.level = lvRaw === '' ? '' : Number(lvRaw);
+    c.job = jobRaw;
+    render(); saveLocal();
+    toast((c.name || c.account || '该角色') + '：等级 ' + (c.level === '' ? '未填写' : 'Lv.' + c.level)
+      + ' · 职业 ' + (c.job || '未填写') + ' 已保存');
+  }
+  closeLevelJob();
+}
+document.getElementById('ljCancel').addEventListener('click', closeLevelJob);
+document.getElementById('ljOk').addEventListener('click', saveLevelJob);
+['ljLevel', 'ljJob'].forEach(function(id){
+  document.getElementById(id).addEventListener('input', function(){
+    document.getElementById('ljLvField').classList.remove('bad');
+  });
+  document.getElementById(id).addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){ e.preventDefault(); saveLevelJob(); }
+  });
+});
+document.getElementById('ljMask').addEventListener('click', function(e){
+  if(e.target === this) closeLevelJob();   /* 点空白处关闭 */
+});
+
 document.getElementById('mdCancel').addEventListener('click', closeModal);
 document.getElementById('mdOk').addEventListener('click', modalOk);
 document.getElementById('mdDel').addEventListener('click', function(){
@@ -6801,6 +6886,12 @@ document.addEventListener('click', function(e){
   /* 财富值快捷输入（2026-11-06）：点击卡面财富数值 → 独立小浮层，只填这一个值 */
   const wt = e.target.closest('[data-wealth]');
   if(wt){ openWealth(Number(wt.dataset.wealth)); return; }
+
+  /* 等级 / 职业快捷修改（v14.7）：点击卡面等级或职业标签 → 独立小窗 */
+  const lvt = e.target.closest('[data-lvset]');
+  if(lvt){ openLevelJob(Number(lvt.dataset.lvset), 'level'); return; }
+  const jbt = e.target.closest('[data-jobset]');
+  if(jbt){ openLevelJob(Number(jbt.dataset.jobset), 'job'); return; }
 
   /* 代练开关（卡面快捷入口，v14.6 常亮）：切换角色级持久标记 laborOn。
      点亮后一直亮、不跨天熄灭，直到再点一次手动取消。有录入记录的日子按开关计代练费。 */
