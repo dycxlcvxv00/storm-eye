@@ -983,6 +983,9 @@
     background:linear-gradient(180deg,#323b4e,#232b3c);
     border:1px solid color-mix(in srgb, var(--el) 55%, #2a3244);
     border-radius:8px;padding:1px 16px 2px;box-shadow:0 3px 8px #0009}
+  /* v14.8：录入时间分两行显示「自然日期 / 时分秒」，不撑宽列宽 */
+  table.dt td.t .ed{display:block;font-size:10px;line-height:1.15;opacity:.72}
+  table.dt td.t .et{display:block;font-size:11.5px;line-height:1.25}
   .plate::before,.plate::after{content:"";position:absolute;top:50%;width:4px;height:4px;
     border:1px solid var(--el);transform:translateY(-50%) rotate(45deg);background:var(--panel,#161b22)}
   .plate::before{left:2px}.plate::after{right:2px}
@@ -1579,7 +1582,7 @@
          改版后浏览器可能还显示旧样式。这个小徽标直接印在页面右上角，
          一眼就能确认当前浏览器加载的是哪一版 —— 不必再靠刷新碰运气。
          改动样式时同步更新这里的版本号。 -->
-    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v14.7</span>
+    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v14.8</span>
     <button class="season" id="seasonBtn" type="button"
             title="点击选择赛季：显示各赛季起始时间，点击切换（当前赛季可写，历史归档只读）">
       <span id="seasonStamp">纷争赛季 · S2</span><span class="caret">▾</span>
@@ -5096,8 +5099,13 @@ function detailHTML(i){
     /* v13.3：本条有异界产出 → 整行加深。只认正数产出；未归因(—)、0、负值都不算 */
     const hasDgn = (dgE.v != null && Number(dgE.v) > 0) ? ' class="hasdgn"' : '';
     return '<tr' + hasDgn + '>'
-      + '<td class="d">' + esc(r.date || '') + xferTag + blTag + '</td>'
-      + '<td class="t">' + esc(r.time || '--:--:--') + wee + '</td>'
+      /* v14.8：日期列 = 结算日（8 点前录入归前一天）；时间列 = 实际录入日期+具体时间 */
+      + '<td class="d" title="结算日期 ' + esc(d) + '（每日 08:00 前的录入归入前一天）">'
+      +   esc(d) + xferTag + blTag + '</td>'
+      + '<td class="t" title="实际录入：' + esc(r.date || '') + ' ' + esc(r.time || '--:--:--')
+      +   '；结算日期 ' + esc(d) + '">'
+      +   '<span class="ed">' + esc(r.date || '') + '</span>'
+      +   '<span class="et">' + esc(r.time || '--:--:--') + '</span>' + wee + '</td>'
       + recTierCell(c, r)
       + '<td class="n ok'+z(r.gemsLeft)+'">' + intNum(r.gemsLeft) + '</td>'
       + '<td class="n ' + gCls + '">' + num(gInc) + '</td>'
@@ -5182,7 +5190,8 @@ function detailHTML(i){
     +   '<col class="c-num" /><col class="c-num" /><col class="c-num" />'
     +   '<col class="c-act" /></colgroup>'
     + '<thead><tr>'
-    +   '<th>日期</th><th>时间</th><th>档位</th><th>剩余晶石</th><th>本次获取晶石</th>'
+    +   '<th title="结算日期：每日 08:00 前的录入归入前一天">结算日期</th>'
+    +   '<th title="实际录入日期与具体时间（与结算日期可能差一天）">录入时间</th><th>档位</th><th>剩余晶石</th><th>本次获取晶石</th>'
     +   '<th title="纯净口径：打异界实际掉落的晶石（由「剩余晶石 + 秘境消耗 + 卖出 + 转出 − 转入」解收支方程反推，并按本次录入的来源标记归到异界桶）。做「档位 → 产出」分析用这一列，不要用「本次获取晶石」">异界产出</th>'
     +   '<th title="市集收入：来源标记为「市集/转入」的区间净增残差，已自动扣除转入；与异界产出分桶，做档位分析时不计入">市集收入</th>'
     +   '<th>秘境消耗</th>'
