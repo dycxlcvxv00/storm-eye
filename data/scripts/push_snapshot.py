@@ -9,7 +9,8 @@ TOKEN = open(os.path.join(ROOT, '.gh_token')).read().strip()
 H = {'Authorization': 'token ' + TOKEN, 'User-Agent': 'push-snapshot',
      'Accept': 'application/vnd.github+json'}
 SRC = 'https://api.github.com/repos/dycxlcvxv00/baozhan-data/contents/data.json'
-DST = 'https://api.github.com/repos/dycxlcvxv00/baozhan-game/contents/data.json'
+# 仓库已改名 storm-eye（旧名 baozhan-game 的 Contents API PUT 会 307 且不跟随，必须写新名）
+DST = 'https://api.github.com/repos/dycxlcvxv00/storm-eye/contents/data.json'
 
 def gh_json(url, method='GET', body=None):
     data = json.dumps(body).encode() if body is not None else None
