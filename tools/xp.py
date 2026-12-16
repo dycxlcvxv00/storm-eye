@@ -42,7 +42,7 @@ URL       = 'https://dycxlcvxv00.github.io/baozhan-game/index-xp.html'
 # 各等级升级总经验（升级时新增一行；与 index-xp.html 的 LEVEL_TOTALS 保持一致）
 LT_MAP = {73: 738781700, 74: 816002600, 75: 893223500, 76: 973379600,
           77: 1053535800, 78: 1142096400, 79: 1230657100,
-          80: 1328341800, 81: 1426026600,
+          80: 1328341800, 81: 1426026600, 82: 1533390700, 83: 1640754700,
           86: 1999268000, 87: 2125066400, 88: 2260637300, 89: 2396208200, 90: 2697170100}
 
 # GitHub Pages 的 CDN 节点 IP，--resolve 绕过 DNS 缓存拿到最新内容
@@ -94,7 +94,7 @@ def cloud_pull():
     tok = get_token()
     h = {'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json'}
     last_err = None
-    for attempt in range(3):
+    for attempt in range(6):
         try:
             resp = urllib.request.urlopen(
                 urllib.request.Request(DATA_API + '?t=%d' % int(time.time() * 1000),
@@ -109,8 +109,8 @@ def cloud_pull():
             sys.exit('[ERROR] 拉取云端失败：%s %s' % (e.code, e.read().decode('utf-8', 'ignore')[:200]))
         except Exception as e:
             last_err = e
-            time.sleep(1)
-    sys.exit('[ERROR] 拉取云端重试3次仍失败：%r' % (last_err,))
+            time.sleep(2)
+    sys.exit('[ERROR] 拉取云端重试6次仍失败：%r' % (last_err,))
 
 
 def cloud_push(data, sha, msg):
