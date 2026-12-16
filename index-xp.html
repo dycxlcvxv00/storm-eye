@@ -359,7 +359,7 @@
       <li><b>等级累计进度%</b> = 当前经验值 ÷ 当前等级总经验，与游戏经验条 Exp% 一致。</li>
       <li><b>怪物数量%</b> = 该图怪物数量加成总和；<b>晶石(未绑定)</b> = 本次掉落灵魂晶石；<b>绑定晶石</b> = 本次掉落绑定晶石（v15.1 拆分，S1 历史记录的晶石均视为未绑定）。</li>
       <li><b>整行背景色</b>：<span class="tag-legend berserk">紫色=降临(狂暴)</span> · <span class="tag-legend burn">淡红=燃烧</span>；按地图名/备注里的关键词自动识别。</li>
-      <li><b>副本计数口径</b>：<b>燃烧</b>副本统计时算 <b>2 次副本</b>（其余算 1 次）；页面「已统计地图 / 当日打图数 / 合计」的“张”均为加权后的副本数。</li>
+      <li><b>副本计数口径</b>：<b>张</b>=实际地图张数；<b>次</b>=副本次数（<b>燃烧</b>副本算 <b>2 次</b>，其余算 1 次）。页面「已统计地图 / 当日打图数 / 合计」均显示为「N 张 M 次」。</li>
       <li><b>T 级颜色</b>按强度分七档，档内逐级加艳，T19 为炽焰渐变，见上方图例。</li>
       <li><b>升级总经验</b>按记录自身等级取值（<span class="hl">LEVEL_TOTALS</span> 映射）：S2 当前 73 级 <span class="hl">738,781,700</span>；S1 历史 86 级 <span class="hl">1,999,268,000</span>、87 级 2,125,066,400、88 级 2,260,637,300、89 级 2,396,208,200；升级后新增映射即可，历史口径不变。</li>
       <li>升级当图（跨级）的「本图获得经验」= 补满旧级所需 + 结转新级的读数（记录带显式 <b>gained</b> 字段），当前经验值与累计进度按新等级口径。</li>
@@ -914,7 +914,7 @@ let TOTAL_STONE = ROWS.reduce((s, r) => s + (r.stones || 0) + (r.stonesBound || 
 document.getElementById('chip-role').textContent =
   LAST.role + ' · Lv.' + LAST.level;
 document.getElementById('chip-maps').textContent =
-  '已统计地图 ' + copyCount(ROWS) + ' 张';
+  '已统计地图 ' + ROWS.length + ' 张 ' + copyCount(ROWS) + ' 次';
 document.getElementById('chip-updated').textContent =
   '更新于 ' + DISPLAY_UPDATED;
 
@@ -990,7 +990,7 @@ function mapTagClass(r){
   if (/燃烧/.test(txt)) return 'row-burn';
   return '';
 }
-/* 统计口径：燃烧副本算 2 次副本（其余算 1 次）。用于所有"张"计数 */
+/* 统计口径：燃烧副本算 2 次副本（其余算 1 次）。copyCount = 次数；list.length = 张数 */
 function isBurn(r){ return /燃烧/.test(String(r.map || '') + ' ' + String(r.note || '')); }
 function copyCount(list){ return list.reduce((s, r) => s + (isBurn(r) ? 2 : 1), 0); }
 function rowHTML(r, idx){
@@ -1038,7 +1038,7 @@ function dayCards(list){
   return {
     gain: gain, stone: stone,
     html: [
-      { k:'当日打图数',     v:copyCount(list) + ' 张', cls:'' },
+      { k:'当日打图数',     v:list.length + ' 张 ' + copyCount(list) + ' 次', cls:'' },
       { k:'当日获得经验',   v:fmt(gain), cls:'acc', lv:LAST.level },
       { k:'当日占等级进度', v:pct(gain / dayLt), cls:'ok' },
       { k:'当日晶石掉落',   v:fmt(stone), cls:'pur' },
@@ -1057,7 +1057,7 @@ document.getElementById('days').innerHTML = DAY_KEYS.map(function(d, di){
   return '<section class="panel daysect" data-day="' + d + '">' +
     '<button class="dayHead" type="button" title="点击折叠 / 展开">' +
       '<span class="d-date">' + shortDate(d) + (isToday ? ' <span style="color:var(--accent);font-size:11px">今天</span>' : '') + '</span>' +
-      '<span class="d-sum">' + copyCount(list) + ' 张 · 经验 <b>' + signText(stat.gain) + '</b> · 晶石 <b>' + fmt(stat.stone) + '</b></span>' +
+      '<span class="d-sum">' + list.length + ' 张 ' + copyCount(list) + ' 次 · 经验 <b>' + signText(stat.gain) + '</b> · 晶石 <b>' + fmt(stat.stone) + '</b></span>' +
       '<span class="d-arrow">▼</span>' +
     '</button>' +
     '<div class="dayBody">' + stat.html + '</div>' +
@@ -1067,7 +1067,7 @@ document.getElementById('days').innerHTML = DAY_KEYS.map(function(d, di){
       '<div class="tscroll"><table><thead>' + TH_ROW + '</thead><tbody>' +
       list.map(function(r, i){ return rowHTML(r, i + 1); }).join('') +
       '</tbody><tfoot><tr>' +
-      '<td colspan="13">当日合计 · ' + copyCount(list) + ' 张</td>' +
+      '<td colspan="13">当日合计 · ' + list.length + ' 张 ' + copyCount(list) + ' 次</td>' +
       '<td class="gain">' + sign(stat.gain) + '</td>' +
       '<td class="pct">' + pct(stat.gain / ltOf(list[list.length - 1])) + '</td>' +
       '<td class="cum">' + pct(list[list.length - 1].cumPct) + '</td>' +
@@ -1103,7 +1103,7 @@ document.querySelector('#tbl tbody').innerHTML = ROWS_DESC.map((r, i) =>
 /* 表尾合计 */
 document.querySelector('#tbl tfoot').innerHTML =
   '<tr>' +
-  '<td colspan="13">合计 · ' + copyCount(ROWS) + ' 张地图</td>' +
+  '<td colspan="13">合计 · ' + ROWS.length + ' 张 ' + copyCount(ROWS) + ' 次</td>' +
   '<td class="gain">' + sign(TOTAL_GAIN) + '</td>' +
   '<td class="pct">' + pct(TOTAL_GAIN / ltOf(LAST)) + '</td>' +
   '<td class="cum">' + pct(LAST.cumPct) + '</td>' +
@@ -1112,7 +1112,7 @@ document.querySelector('#tbl tfoot').innerHTML =
 
 /* 全部明细：标题摘要 + 折叠交互（默认折叠） */
 document.getElementById('allSum').textContent =
-  copyCount(ROWS) + ' 张 · 经验 ' + signText(TOTAL_GAIN) + ' · 晶石 ' + fmt(TOTAL_STONE);
+  ROWS.length + ' 张 ' + copyCount(ROWS) + ' 次 · 经验 ' + signText(TOTAL_GAIN) + ' · 晶石 ' + fmt(TOTAL_STONE);
 (function initAllFold(){
   const wrap = document.getElementById('allWrap');
   try{ if(localStorage.getItem('xp-ledger-all-fold') === '0') wrap.classList.remove('folded'); }catch(e){}
