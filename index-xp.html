@@ -378,10 +378,10 @@
 /* ============ 数据区：追加记录只改这里 ============ */
 /* ---- 各等级升级总经验：升级时在 LEVEL_TOTALS 里加一行 ----
    百分比一律按「记录自身等级」的总经验算（ltOf），跨级后历史记录口径不变 */
-const LEVEL_TOTALS = { 73: 738781700, 74: 816002600, 75: 893223500, 76: 973379600, 77: 1053535800, 78: 1142096400, 79: 1230657100, 80: 1328341800, 81: 1426026600, 82: 1533390700, 83: 1640754700, 86: 1999268000, 87: 2125066400, 88: 2260637300, 89: 2396208200, 90: 2697170100, 91: 299813200 };
-const LEVEL_TOTAL  = LEVEL_TOTALS[83];   /* 当前等级（S2 最新=76）升级总经验 */
+const LEVEL_TOTALS = { 73: 738781700, 74: 816002600, 75: 893223500, 76: 973379600, 77: 1053535800, 78: 1142096400, 79: 1230657100, 80: 1328341800, 81: 1426026600, 82: 1533390700, 83: 1640754700, 84: 1757112200, 86: 1999268000, 87: 2125066400, 88: 2260637300, 89: 2396208200, 90: 2697170100, 91: 299813200 };
+const LEVEL_TOTAL  = LEVEL_TOTALS[84];   /* 当前等级（S2 最新=76）升级总经验 */
 const ltOf = r => LEVEL_TOTALS[r.level] || LEVEL_TOTAL;
-const UPDATED_AT  = '2026-12-18 02:46';
+const UPDATED_AT  = '2026-12-18 23:14';
 let DISPLAY_UPDATED = UPDATED_AT;   /* 当前查看赛季的更新时间（归档时显示归档保存时间） */
 
 /* dt 为统计时刻，精确到分秒；
@@ -843,6 +843,121 @@ const XP_SEED = [
     map:'峡谷密道2层', tier:'T9', mobLv:76, mobQty:0,
     pot50:false, pot20:false, stones:1581, stonesBound:176,
     prev:1221093776, cur:1230870795, note:'燃烧；虚无异界地图(单人)；怪物等级76' },
+
+  { dt:'2026-12-18 19:54:33', role:'陌尘', level:83,
+    map:'索诺拉墓园', tier:'T10', mobLv:78, mobQty:0,
+    pot50:false, pot20:false, stones:967, stonesBound:0,
+    prev:1230870795, cur:1256318301, note:'虚无异界地图(单人)；怪物等级78' },
+
+  { dt:'2026-12-18 20:00:59', role:'陌尘', level:83,
+    map:'峡谷密道2层', tier:'T10', mobLv:78, mobQty:0,
+    pot50:false, pot20:false, stones:945, stonesBound:0,
+    prev:1256318301, cur:1281259747, note:'虚无异界地图(单人)；怪物等级78' },
+
+  { dt:'2026-12-18 20:36:37', role:'陌尘', level:83,
+    map:'王城虫穴2层', tier:'T10', mobLv:78, mobQty:0,
+    pot50:false, pot20:false, stones:3825, stonesBound:0,
+    prev:1281259747, cur:1618151342, note:'降临；虚无异界地图(单人)；怪物等级78' },
+
+  { dt:'2026-12-18 20:45:58', role:'陌尘', level:83,
+    map:'峡谷密道2层', tier:'T10', mobLv:78, mobQty:0,
+    pot50:false, pot20:false, stones:919, stonesBound:0,
+    prev:1618151342, cur:1632754750, note:'虚无异界地图(单人)；怪物等级78' },
+
+  { dt:'2026-12-18 21:09:37', role:'陌尘', level:83,
+    map:'彼岸之地', tier:'T10', mobLv:78, mobQty:0,
+    pot50:false, pot20:false, stones:877, stonesBound:0,
+    prev:1632754750, cur:1640056458, note:'虚无异界地图(单人)；怪物等级78' },
+
+  { dt:'2026-12-18 21:15:49', role:'陌尘', level:84,
+    map:'王城虫穴2层', tier:'T10', mobLv:78, mobQty:0,
+    pot50:false, pot20:false, stones:900, stonesBound:0,
+    prev:1640056458, cur:6296256, note:'【升84级】补满83级 698,242 + 结转84级 6,296,256 = 6,994,498；虚无异界地图(单人)；怪物等级78', gained:6994498 },
+
+  { dt:'2026-12-18 21:20:38', role:'陌尘', level:84,
+    map:'贫民窟', tier:'T10', mobLv:78, mobQty:0,
+    pot50:false, pot20:false, stones:873, stonesBound:0,
+    prev:6296256, cur:8872814, note:'虚无异界地图(单人)；怪物等级78' },
+
+  { dt:'2026-12-18 21:22:49', role:'陌尘', level:84,
+    map:'峡谷密道2层', tier:'T10', mobLv:78, mobQty:0,
+    pot50:false, pot20:false, stones:922, stonesBound:0,
+    prev:8872814, cur:13176833, note:'虚无异界地图(单人)；怪物等级78' },
+
+  { dt:'2026-12-18 21:25:52', role:'陌尘', level:84,
+    map:'破灭堡垒', tier:'T10', mobLv:78, mobQty:0,
+    pot50:false, pot20:false, stones:1013, stonesBound:0,
+    prev:13176833, cur:17861477, note:'虚无异界地图(单人)；怪物等级78' },
+
+  { dt:'2026-12-18 21:28:28', role:'陌尘', level:84,
+    map:'失落之城2层', tier:'T10', mobLv:78, mobQty:0,
+    pot50:false, pot20:false, stones:908, stonesBound:0,
+    prev:17861477, cur:23190262, note:'虚无异界地图(单人)；怪物等级78' },
+
+  { dt:'2026-12-18 21:31:59', role:'陌尘', level:84,
+    map:'灵魂之桥', tier:'T10', mobLv:78, mobQty:0,
+    pot50:false, pot20:false, stones:948, stonesBound:0,
+    prev:23190262, cur:27845629, note:'虚无异界地图(单人)；怪物等级78' },
+
+  { dt:'2026-12-18 21:39:48', role:'陌尘', level:84,
+    map:'灵魂之桥', tier:'T10', mobLv:78, mobQty:0,
+    pot50:false, pot20:false, stones:889, stonesBound:0,
+    prev:27845629, cur:32061814, note:'虚无异界地图(单人)；怪物等级78' },
+
+  { dt:'2026-12-18 22:01:46', role:'陌尘', level:84,
+    map:'王城虫穴2层', tier:'T9', mobLv:76, mobQty:0,
+    pot50:false, pot20:false, stones:3687, stonesBound:407,
+    prev:32061814, cur:71621038, note:'降临；虚无异界地图(单人)；怪物等级76' },
+
+  { dt:'2026-12-18 22:18:15', role:'陌尘', level:84,
+    map:'荒漠旷野', tier:'T11', mobLv:80, mobQty:0,
+    pot50:false, pot20:false, stones:2055, stonesBound:0,
+    prev:71621038, cur:119068123, note:'燃烧；虚无异界地图(单人)；怪物等级80' },
+
+  { dt:'2026-12-18 22:23:13', role:'陌尘', level:84,
+    map:'索诺拉墓园', tier:'T11', mobLv:80, mobQty:0,
+    pot50:false, pot20:false, stones:936, stonesBound:0,
+    prev:119068123, cur:126165176, note:'虚无异界地图(单人)；怪物等级80' },
+
+  { dt:'2026-12-18 22:26:49', role:'陌尘', level:84,
+    map:'破灭堡垒', tier:'T10', mobLv:78, mobQty:0,
+    pot50:false, pot20:false, stones:896, stonesBound:0,
+    prev:126165176, cur:128068316, note:'虚无异界地图(单人)；怪物等级78' },
+
+  { dt:'2026-12-18 22:31:01', role:'陌尘', level:84,
+    map:'哀嚎峡谷', tier:'T10', mobLv:78, mobQty:0,
+    pot50:false, pot20:false, stones:957, stonesBound:0,
+    prev:128068316, cur:133982678, note:'虚无异界地图(单人)；怪物等级78' },
+
+  { dt:'2026-12-18 22:35:00', role:'陌尘', level:84,
+    map:'地下墓穴2层', tier:'T10', mobLv:78, mobQty:0,
+    pot50:false, pot20:false, stones:953, stonesBound:0,
+    prev:133982678, cur:137642558, note:'虚无异界地图(单人)；怪物等级78' },
+
+  { dt:'2026-12-18 22:39:47', role:'陌尘', level:84,
+    map:'地下墓穴2层', tier:'T11', mobLv:80, mobQty:0,
+    pot50:false, pot20:false, stones:1033, stonesBound:0,
+    prev:137642558, cur:144141556, note:'虚无异界地图(单人)；怪物等级80' },
+
+  { dt:'2026-12-18 22:45:15', role:'陌尘', level:84,
+    map:'索诺拉墓园', tier:'T9', mobLv:76, mobQty:0,
+    pot50:false, pot20:false, stones:756, stonesBound:83,
+    prev:144141556, cur:145013776, note:'虚无异界地图(单人)；怪物等级76' },
+
+  { dt:'2026-12-18 22:48:24', role:'陌尘', level:84,
+    map:'失落之城2层', tier:'T9', mobLv:76, mobQty:0,
+    pot50:false, pot20:false, stones:829, stonesBound:93,
+    prev:145013776, cur:146350242, note:'虚无异界地图(单人)；怪物等级76' },
+
+  { dt:'2026-12-18 23:10:29', role:'陌尘', level:84,
+    map:'王城虫穴2层', tier:'T8', mobLv:74, mobQty:0,
+    pot50:false, pot20:false, stones:2952, stonesBound:735,
+    prev:146350242, cur:150799931, note:'降临；虚无异界地图(单人)；怪物等级74' },
+
+  { dt:'2026-12-18 23:14:41', role:'陌尘', level:84,
+    map:'贫民窟', tier:'T9', mobLv:76, mobQty:0,
+    pot50:false, pot20:false, stones:746, stonesBound:82,
+    prev:150799931, cur:151587743, note:'虚无异界地图(单人)；怪物等级76' },
 ];
 
 /* 运行时数据源：初始为种子数据，cloudInit()拉到云端后会被整体替换。
