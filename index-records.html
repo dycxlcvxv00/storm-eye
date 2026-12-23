@@ -983,9 +983,6 @@
     background:linear-gradient(180deg,#323b4e,#232b3c);
     border:1px solid color-mix(in srgb, var(--el) 55%, #2a3244);
     border-radius:8px;padding:1px 16px 2px;box-shadow:0 3px 8px #0009}
-  /* v14.8：录入时间分两行显示「自然日期 / 时分秒」，不撑宽列宽 */
-  table.dt td.t .ed{display:block;font-size:10px;line-height:1.15;opacity:.72}
-  table.dt td.t .et{display:block;font-size:11.5px;line-height:1.25}
   .plate::before,.plate::after{content:"";position:absolute;top:50%;width:4px;height:4px;
     border:1px solid var(--el);transform:translateY(-50%) rotate(45deg);background:var(--panel,#161b22)}
   .plate::before{left:2px}.plate::after{right:2px}
@@ -1482,12 +1479,6 @@
        把余量从 29px 补到 **39px**（比改前还宽），实测 340px 下 26 张卡零折行。
      本块须位于 1171 行 .switches .sw{font-size:10px} 之后（同特异性，后者胜）。 */
   #cards .vcard .plate .tags .tag{font-size:12px;font-weight:700;line-height:18px;padding:1px 7px}
-  /* v14.7：等级 / 职业标签可点，点击弹独立小窗（与财富值同款） */
-  #cards .vcard .plate .tags .tag[data-lvset],
-  #cards .vcard .plate .tags .tag[data-jobset]{cursor:pointer;transition:.15s}
-  #cards .vcard .plate .tags .tag[data-lvset]:active,
-  #cards .vcard .plate .tags .tag[data-jobset]:active{transform:translateY(1px)}
-  #cards .vcard .plate .tags .tag.empty{border-style:dashed;color:#6b7688;opacity:.72}
   #cards .vcard .plate .tags .tierbox{font-size:12px;font-weight:700;line-height:18px;padding:0 5px}
   #cards .vcard .plate .tags .tierbox .dash{font-size:11px}
   #cards .vcard .switches{gap:4px}
@@ -1582,7 +1573,7 @@
          改版后浏览器可能还显示旧样式。这个小徽标直接印在页面右上角，
          一眼就能确认当前浏览器加载的是哪一版 —— 不必再靠刷新碰运气。
          改动样式时同步更新这里的版本号。 -->
-    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v14.8</span>
+    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v14.5</span>
     <button class="season" id="seasonBtn" type="button"
             title="点击选择赛季：显示各赛季起始时间，点击切换（当前赛季可写，历史归档只读）">
       <span id="seasonStamp">纷争赛季 · S2</span><span class="caret">▾</span>
@@ -1760,27 +1751,6 @@
   </div>
 </div>
 
-<!-- ========== 浮层：等级 / 职业快捷修改（点击卡面等级或职业标签弹出，v14.7） ========== -->
-<div class="mask" id="ljMask">
-  <div class="modal panel wealth-modal" role="dialog" aria-modal="true" aria-labelledby="ljTitle">
-    <h2 id="ljTitle"><span class="bar"></span>等级 / 职业</h2>
-    <div class="hint" id="ljHint">填写后点确定立即更新卡面</div>
-    <div class="field" id="ljLvField">
-      <label for="ljLevel">等级</label>
-      <input id="ljLevel" type="text" inputmode="numeric" maxlength="6" placeholder="等级（可留空）" autocomplete="off" />
-      <div class="err">等级请填数字</div>
-    </div>
-    <div class="field" id="ljJobField" style="margin-top:8px">
-      <label for="ljJob">职业</label>
-      <input id="ljJob" type="text" maxlength="16" placeholder="职业（可留空）" autocomplete="off" />
-    </div>
-    <div class="btns">
-      <button class="mbtn" type="button" id="ljCancel">取消</button>
-      <button class="mbtn primary" type="button" id="ljOk">确定</button>
-    </div>
-  </div>
-</div>
-
 <!-- ========== 弹窗：转移目标号选择（2026-11-11） ========== -->
 <div class="mask" id="xferMask">
   <div class="modal panel xfer-modal" role="dialog" aria-modal="true" aria-labelledby="xferTitle">
@@ -1886,12 +1856,12 @@ let SNAPSHOTS = {};
 /* 赛季归档（2026-11-30）：{ S1:{完整历史快照}, S2:{...} }
    每个赛季存的是当时整份 data 的原样备份（accounts/records/snapshots/node/...）。
    主数据只放当前赛季；旧赛季完整保留在这里，随 serialize 一起透传，
-   不会被页面下次保存抹掉。S1 = 2026-11-10～2026-12-03，S2 从 2026-12-04 起从 0 统计。 */
+   不会被页面下次保存抹掉。S1 = 2026-11-10～2026-12-03，S2 从 2026-12-11 起从 0 统计。 */
 let SEASONS = {};
 
 /* 赛季表（2026-12-09，v13.6）：从云端 seasonList 读取，数据驱动，支持 S1/S2/S3/S4…
    SEASON_LIST = [{id:'S1',start:'2026-11-10',end:'2026-12-03',status:'archived',
-                   records:311,accounts:24,note:'…'}, {id:'S2',start:'2026-12-04',status:'current'}, …]
+                   records:311,accounts:24,note:'…'}, {id:'S2',start:'2026-12-11',status:'current'}, …]
    status: current=当前记账(可写) / archived=历史归档(只读，数据在 SEASONS[id]) / future=未开始(不可点)
    CURRENT_SEASON = 赛季表里 status=current 那一项，默认 S2。 */
 let SEASON_LIST = [];
@@ -1917,7 +1887,7 @@ function readSeasonList(d){
   const def = [
     { id:'S1', name:'降临赛季', start:'2026-11-10', end:'2026-12-03', status:'archived', records:311, accounts:24,
       note:'S1 完整历史（311 条记录 / 21 份快照）' },
-    { id:'S2', name:'纷争赛季', start:'2026-12-04', end:'', status:'current', note:'当前赛季，从 0 统计' },
+    { id:'S2', name:'纷争赛季', start:'2026-12-11', end:'', status:'current', note:'当前赛季，从 0 统计' },
     { id:'S3', name:'第三赛季', start:'', end:'', status:'future', note:'尚未开始' },
     { id:'S4', name:'第四赛季', start:'', end:'', status:'future', note:'尚未开始' }
   ];
@@ -2614,18 +2584,8 @@ function laborRate(date){
 }
 function laborDaysOf(c){ return (c && Array.isArray(c.laborDays)) ? c.laborDays : []; }
 function laborOffOf(c){ return (c && Array.isArray(c.laborOff)) ? c.laborOff : []; }
-function hasRecordOnDate(c, date){
-  return !!(c && (c.records || []).some(function(r){ return settleDateOf(r) === date; }));
-}
 function laborOfDay(c, date){
   const rate = laborRate(date);
-  /* v14.6 用户口径：「代练」开关常亮（角色级 laborOn 持久化）。
-     点亮 = 该角色是代练卡，凡「有录入记录的日子」都计代练费；没记录的日子不计。
-     例外：laborOff 里的日期可单天取消（每日面板勾选框取消）。 */
-  if(c && c.laborOn){
-    if(laborOffOf(c).indexOf(date) >= 0) return 0;
-    return hasRecordOnDate(c, date) ? rate : 0;
-  }
   if(c && c.laborAll){ return laborOffOf(c).indexOf(date) >= 0 ? 0 : rate; }
   return laborDaysOf(c).indexOf(date) >= 0 ? rate : 0;
 }
@@ -3971,7 +3931,7 @@ function saveLocal(){
                  mapTier: (c.mapTier == null || c.mapTier === '') ? '' : String(c.mapTier),
                records:c.records || [], flags:c.flags || {},
                laborDays:c.laborDays || [],
-               laborAll:c.laborAll || false, laborOn:!!c.laborOn, laborOff:c.laborOff || [] };
+               laborAll:c.laborAll || false, laborOff:c.laborOff || [] };
       })
     }));
     stampChanged();
@@ -4063,7 +4023,7 @@ function loadLocal(){
       /* 人工费新口径：只存「用了代练」的日期（例外集合），其余天默认免单。
          老数据没有该字段 → 置 null，下面统一做一次性迁移。 */
       laborDays: Array.isArray(s.laborDays) ? s.laborDays.slice() : null,
-      laborAll: !!s.laborAll, laborOn: !!s.laborOn,
+      laborAll: !!s.laborAll,
       laborOff: Array.isArray(s.laborOff) ? s.laborOff.slice() : [],
       flags: (s.flags && typeof s.flags === 'object') ? s.flags : {}
     };
@@ -4161,7 +4121,7 @@ function serialize(){
                  mapTier: (c.mapTier == null || c.mapTier === '') ? '' : String(c.mapTier),
                records:c.records || [], flags:c.flags || {},
                laborDays:c.laborDays || [],
-               laborAll:c.laborAll || false, laborOn:!!c.laborOn, laborOff:c.laborOff || [] };
+               laborAll:c.laborAll || false, laborOff:c.laborOff || [] };
     })
   };
 }
@@ -4347,7 +4307,7 @@ function adopt(data){
                  bl:(Number(r.bl)||0) };
       }) : [],
       laborDays: Array.isArray(s.laborDays) ? s.laborDays.slice() : null,
-      laborAll: !!s.laborAll, laborOn: !!s.laborOn,
+      laborAll: !!s.laborAll,
       laborOff: Array.isArray(s.laborOff) ? s.laborOff.slice() : [],
       flags: (s.flags && typeof s.flags === 'object') ? s.flags : {}
     };
@@ -5099,13 +5059,8 @@ function detailHTML(i){
     /* v13.3：本条有异界产出 → 整行加深。只认正数产出；未归因(—)、0、负值都不算 */
     const hasDgn = (dgE.v != null && Number(dgE.v) > 0) ? ' class="hasdgn"' : '';
     return '<tr' + hasDgn + '>'
-      /* v14.8：日期列 = 结算日（8 点前录入归前一天）；时间列 = 实际录入日期+具体时间 */
-      + '<td class="d" title="结算日期 ' + esc(d) + '（每日 08:00 前的录入归入前一天）">'
-      +   esc(d) + xferTag + blTag + '</td>'
-      + '<td class="t" title="实际录入：' + esc(r.date || '') + ' ' + esc(r.time || '--:--:--')
-      +   '；结算日期 ' + esc(d) + '">'
-      +   '<span class="ed">' + esc(r.date || '') + '</span>'
-      +   '<span class="et">' + esc(r.time || '--:--:--') + '</span>' + wee + '</td>'
+      + '<td class="d">' + esc(r.date || '') + xferTag + blTag + '</td>'
+      + '<td class="t">' + esc(r.time || '--:--:--') + wee + '</td>'
       + recTierCell(c, r)
       + '<td class="n ok'+z(r.gemsLeft)+'">' + intNum(r.gemsLeft) + '</td>'
       + '<td class="n ' + gCls + '">' + num(gInc) + '</td>'
@@ -5190,8 +5145,7 @@ function detailHTML(i){
     +   '<col class="c-num" /><col class="c-num" /><col class="c-num" />'
     +   '<col class="c-act" /></colgroup>'
     + '<thead><tr>'
-    +   '<th title="结算日期：每日 08:00 前的录入归入前一天">结算日期</th>'
-    +   '<th title="实际录入日期与具体时间（与结算日期可能差一天）">录入时间</th><th>档位</th><th>剩余晶石</th><th>本次获取晶石</th>'
+    +   '<th>日期</th><th>时间</th><th>档位</th><th>剩余晶石</th><th>本次获取晶石</th>'
     +   '<th title="纯净口径：打异界实际掉落的晶石（由「剩余晶石 + 秘境消耗 + 卖出 + 转出 − 转入」解收支方程反推，并按本次录入的来源标记归到异界桶）。做「档位 → 产出」分析用这一列，不要用「本次获取晶石」">异界产出</th>'
     +   '<th title="市集收入：来源标记为「市集/转入」的区间净增残差，已自动扣除转入；与异界产出分桶，做档位分析时不计入">市集收入</th>'
     +   '<th>秘境消耗</th>'
@@ -5531,12 +5485,11 @@ function cardHTML(c, i, disp, gc){
       + 'title="点击切换「' + f.label + '」状态（当前：' + (on ? '已开启' : '未开启') + '）">'
       + f.label + '</span>';
   }).join('');
-  /* 代练开关（v14.6）：常亮持久标记 laborOn。点亮=该角色为代练卡，凡有记录的日子都计代练费；
-     不会因跨天自动熄灭，点一次一直亮，直到再点一次手动取消。 */
-  const dlon = !!c.laborOn;
-  const dltitle = c.laborOn
-    ? '代练已开启（常亮）：有录入记录的日子计代练费 '+laborRate(today())+'；再点一次取消'
-    : '代练开关：点击点亮后常亮，有记录的日子计代练费 '+laborRate(today());
+  /* 代练开关：点亮 = 今天计人工费（单价随结算日分档，见 laborRate，与每日面板代练勾选同一份数据） */
+  const dlon = laborOfDay(c, today()) > 0;
+  const dltitle = c.laborAll
+    ? '代练开关（默认代练）：点亮=今天计人工费 '+laborRate(today())+'；点击取消当天'
+    : '代练开关：点亮=今天计人工费 '+laborRate(today())+'；熄灭=自己打的免单';
   const numInput = (f, ph) =>
     '<input class="input" type="number" inputmode="decimal" step="any" '
     + 'data-i="' + i + '" data-f="' + f + '" placeholder="' + ph + '" />';
@@ -5551,12 +5504,8 @@ function cardHTML(c, i, disp, gc){
     +     '<span class="nm' + (c.name ? '' : ' empty') + (recordedToday(c) ? ' today' : '') + '">'
     +       (c.name ? esc(c.name) : '未命名角色') + '</span>'
     +     '<span class="tags">'
-    +       '<span class="tag lv' + (c.level !== '' && c.level != null ? '' : ' empty') + '" data-lvset="' + i + '" '
-    +         'title="等级' + (c.level !== '' && c.level != null ? '：Lv.' + esc(c.level) : '：未填写') + '（点击修改）">'
-    +         (c.level !== '' && c.level != null ? 'Lv.' + esc(c.level) : 'Lv.—') + '</span>'
-    +       '<span class="tag job' + (c.job ? '' : ' empty') + '" data-jobset="' + i + '" '
-    +         'title="职业' + (c.job ? '：' + esc(c.job) : '：未填写') + '（点击修改）">'
-    +         (c.job ? esc(c.job) : '职业 —') + '</span>'
+    +       (c.level !== '' && c.level != null ? '<span class="tag lv">Lv.' + esc(c.level) + '</span>' : '')
+    +       (c.job ? '<span class="tag">' + esc(c.job) + '</span>' : '')
     +       tierBoxCard(c)
     +     '</span>'
     +   '</div>'
@@ -5844,30 +5793,28 @@ function bindDayFold(container, defaultFold){
   });
 }
 
-/* 代练勾选（v14.6 常亮口径）：切换角色「代练常亮」+ 单天例外。
-   · 勾选本天 → 把该角色置为常亮（laborOn=true，今后有记录的日子都计代练费），并清除该天例外；
-   · 取消本天 → 若角色为常亮，把该天加进 laborOff（只取消这一天，不影响之后）；
-                 若角色非常亮，则从 laborDays 移除此天（旧口径兼容）。 */
+/* 代练勾选：切换某角色某天是否计人工费（当天单价，见 laborRate）。
+   普通卡：默认不勾=自己打的免单，勾选=用了代练（laborDays 例外集合）。
+   代练卡（laborAll）：默认每天代练，取消勾选=该天免单（laborOff 例外集合）。 */
 function toggleLabor(i, d, checked){
   const c = ACCOUNTS[i]; if(!c) return;
-  if(checked){
-    c.laborOn = true;
-    c.laborOff = (c.laborOff || []).filter(function(x){ return x !== d; });
+  if(c.laborAll){
+    c.laborOff = c.laborOff || [];
+    const k = c.laborOff.indexOf(d);
+    if(checked && k >= 0) c.laborOff.splice(k, 1);
+    if(!checked && k < 0) c.laborOff.push(d);
   } else {
-    if(c.laborOn){
-      c.laborOff = c.laborOff || [];
-      if(c.laborOff.indexOf(d) < 0) c.laborOff.push(d);
-    } else {
-      c.laborDays = (c.laborDays || []).filter(function(x){ return x !== d; });
-    }
+    c.laborDays = c.laborDays || [];
+    const k = c.laborDays.indexOf(d);
+    if(checked && k < 0) c.laborDays.push(d);
+    if(!checked && k >= 0) c.laborDays.splice(k, 1);
   }
   saveLocal();                 /* 落本地 + 推送云端 */
   renderDaily();               /* 重建每日面板：指标与勾选态跟随（折叠态由 localStorage 记忆保留） */
   refreshNumbers(i);           /* 卡片累计人工 + 顶部总支出联动 */
   refreshDetail(i);            /* 若明细正展开，立即重渲染反映人工费勾选 */
   const nm = c.name || '未命名';
-  toast(checked ? (nm + ' ' + shortDate(d) + '：代练常亮（有记录的日子计 ' + laborRate(d) + '）')
-                : (nm + ' ' + shortDate(d) + '：本天免单'));
+  toast(checked ? (nm + ' ' + shortDate(d) + '：记代练（' + laborRate(d) + '）') : (nm + ' ' + shortDate(d) + '：自己打的（免单）'));
 }
 
 function renderDaily(){
@@ -6793,60 +6740,6 @@ document.getElementById('wMask').addEventListener('click', function(e){
   if(e.target === this) closeWealth();   /* 点空白处关闭 */
 });
 
-/* ---- 等级 / 职业快捷浮层（v14.7）：与财富值同款独立小窗 ----
-   点卡面等级或职业标签弹出，同时带出两项；点哪个就先聚焦哪个。
-   保存只改 c.level / c.job，立刻 render + saveLocal。 */
-let ljEditIdx = -1;
-function openLevelJob(i, which){
-  const c = ACCOUNTS[i]; if(!c) return;
-  ljEditIdx = i;
-  const lv = document.getElementById('ljLevel');
-  const jb = document.getElementById('ljJob');
-  lv.value = (c.level !== '' && c.level != null) ? String(c.level) : '';
-  jb.value = c.job || '';
-  document.getElementById('ljLvField').classList.remove('bad');
-  document.getElementById('ljMask').classList.add('show');
-  const focusEl = (which === 'job') ? jb : lv;
-  setTimeout(function(){ try{ focusEl.focus(); focusEl.select(); }catch(_){} }, 60);
-}
-function closeLevelJob(){
-  document.getElementById('ljMask').classList.remove('show');
-  ljEditIdx = -1;
-}
-function saveLevelJob(){
-  const lvRaw = document.getElementById('ljLevel').value.trim();
-  const jobRaw = document.getElementById('ljJob').value.trim();
-  const lvF = document.getElementById('ljLvField');
-  if(lvRaw !== '' && !/^\d+$/.test(lvRaw)){
-    lvF.classList.add('bad');
-    document.getElementById('ljLevel').focus();
-    return;
-  }
-  lvF.classList.remove('bad');
-  const c = ACCOUNTS[ljEditIdx];
-  if(c){
-    c.level = lvRaw === '' ? '' : Number(lvRaw);
-    c.job = jobRaw;
-    render(); saveLocal();
-    toast((c.name || c.account || '该角色') + '：等级 ' + (c.level === '' ? '未填写' : 'Lv.' + c.level)
-      + ' · 职业 ' + (c.job || '未填写') + ' 已保存');
-  }
-  closeLevelJob();
-}
-document.getElementById('ljCancel').addEventListener('click', closeLevelJob);
-document.getElementById('ljOk').addEventListener('click', saveLevelJob);
-['ljLevel', 'ljJob'].forEach(function(id){
-  document.getElementById(id).addEventListener('input', function(){
-    document.getElementById('ljLvField').classList.remove('bad');
-  });
-  document.getElementById(id).addEventListener('keydown', function(e){
-    if(e.key === 'Enter'){ e.preventDefault(); saveLevelJob(); }
-  });
-});
-document.getElementById('ljMask').addEventListener('click', function(e){
-  if(e.target === this) closeLevelJob();   /* 点空白处关闭 */
-});
-
 document.getElementById('mdCancel').addEventListener('click', closeModal);
 document.getElementById('mdOk').addEventListener('click', modalOk);
 document.getElementById('mdDel').addEventListener('click', function(){
@@ -6896,27 +6789,29 @@ document.addEventListener('click', function(e){
   const wt = e.target.closest('[data-wealth]');
   if(wt){ openWealth(Number(wt.dataset.wealth)); return; }
 
-  /* 等级 / 职业快捷修改（v14.7）：点击卡面等级或职业标签 → 独立小窗 */
-  const lvt = e.target.closest('[data-lvset]');
-  if(lvt){ openLevelJob(Number(lvt.dataset.lvset), 'level'); return; }
-  const jbt = e.target.closest('[data-jobset]');
-  if(jbt){ openLevelJob(Number(jbt.dataset.jobset), 'job'); return; }
-
-  /* 代练开关（卡面快捷入口，v14.6 常亮）：切换角色级持久标记 laborOn。
-     点亮后一直亮、不跨天熄灭，直到再点一次手动取消。有录入记录的日子按开关计代练费。 */
+  /* 代练开关（卡面快捷入口）：与每日信息面板的代练勾选同一份数据 */
   const dl = e.target.closest('[data-dltoday]');
   if(dl){
     const i = Number(dl.dataset.dltoday);
     const c = ACCOUNTS[i];
     if(!c) return;
-    const on = !c.laborOn;                 /* 切换常亮状态 */
-    c.laborOn = on;
-    if(on) c.laborOff = [];               /* 点亮时清掉旧的单天取消例外，避免「亮了却仍免单」 */
+    const d = today();
+    let on;
+    if(c.laborAll){
+      c.laborOff = c.laborOff || [];
+      const k = c.laborOff.indexOf(d);
+      on = k >= 0;                      /* 在例外集=当前熄灭 → 点亮 */
+      if(on) c.laborOff.splice(k, 1); else c.laborOff.push(d);
+    } else {
+      c.laborDays = c.laborDays || [];
+      const k = c.laborDays.indexOf(d);
+      on = k < 0;                       /* 不在代练集=当前熄灭 → 点亮 */
+      if(on) c.laborDays.push(d); else c.laborDays.splice(k, 1);
+    }
     dl.classList.toggle('on', on);
-    renderDaily();                        /* 每日面板勾选态同步 */
     refreshNumbers(i);
     saveLocal();
-    toast((c.name || c.account || '该角色') + (on ? '：代练常亮（有记录的日子计 ' + laborRate(today()) + '）' : '：代练关闭'));
+    toast((c.name || c.account || '该角色') + (on ? '：记代练（' + laborRate(d) + '）' : '：自己打的（免单）'));
     return;
   }
 
@@ -7239,7 +7134,7 @@ document.getElementById('fileInput').addEventListener('change', function(e){
                      bl:(Number(r.bl)||0) };
           }) : [],
           laborDays: Array.isArray(s.laborDays) ? s.laborDays.slice() : null,
-          laborAll: !!s.laborAll, laborOn: !!s.laborOn,
+          laborAll: !!s.laborAll,
           laborOff: Array.isArray(s.laborOff) ? s.laborOff.slice() : [],
           flags: (s.flags && typeof s.flags === 'object') ? s.flags : {}
         };
