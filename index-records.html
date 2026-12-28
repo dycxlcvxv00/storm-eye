@@ -597,8 +597,9 @@
      （档位列 2026-11 新增：记录录入当刻的档位快照） */
   table.dt col.c-date{width:120px}
   /* v13.3：104px 装不下「横排时间 + 右侧绝对定位的凌晨角标」（会盖住秒位），
-     加宽到 116px；固定列只多占 12px，11 个数值列各少约 1px，对齐不受影响。 */
-  table.dt col.c-time{width:116px}
+     v14.8 时间列改两行「实际录入日期 / 具体时间」后加宽到 120px，
+     让凌晨角标与第一行日期之间留出安全间距，不遮挡。 */
+  table.dt col.c-time{width:120px}
   table.dt col.c-tier{width:138px}
   table.dt col.c-act{width:46px}
   /* 档位单元格：T 级标签 + 加成百分比 +（旧记录）估算标记 */
@@ -618,7 +619,10 @@
   table.dt tbody tr:hover{background:rgba(255,255,255,0.025)}
   table.dt td.d{color:var(--dim)}
   table.dt td.t{color:var(--dim);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    font-size:11.5px;letter-spacing:-.2px;opacity:.92}
+    font-size:11.5px;letter-spacing:-.2px;opacity:.92;line-height:1.4;white-space:nowrap}
+  /* v14.8：时间列分两行显示「实际录入日期 / 具体时间」，日期列单独显示结算日 */
+  table.dt td.t .ed,table.dt td.t .et{display:block;white-space:nowrap}
+  table.dt td.t .et{color:var(--mute)}
   table.dt td.t .wee{font-style:normal;font-family:inherit;font-size:10px;font-weight:700;
     color:var(--accent2);background:rgba(155,123,255,0.14);border-radius:4px;
     padding:1px 4px;margin-left:4px;vertical-align:1px}   /* 凌晨录入（00:00~07:59，归前一天） */
@@ -1505,7 +1509,8 @@
     margin-left:0;font-size:9.5px;line-height:1.2;white-space:nowrap;
     vertical-align:baseline;opacity:1;
   }
-  table.dt td.t .wee{padding:1px 3px;background:#241c3b}
+  /* 凌晨角标贴时间列第二行（具体时间行）右侧，不遮挡第一行实际录入日期 */
+  table.dt td.t .wee{padding:1px 3px;background:#241c3b;top:auto;bottom:1px;transform:none}
   table.dt td.n i.est{background:#101923}
 
   /* ============ v14 双晶石 + 产出区线分割（2026-12-11）============
@@ -5058,9 +5063,17 @@ function detailHTML(i){
       + '">' + intNum(craftVal) + '</td>';
     /* v13.3：本条有异界产出 → 整行加深。只认正数产出；未归因(—)、0、负值都不算 */
     const hasDgn = (dgE.v != null && Number(dgE.v) > 0) ? ' class="hasdgn"' : '';
+    /* v14.8 明细日期/时间双口径：
+       日期列 = 结算日（settleDateOf，08:00 前归前一天）；
+       时间列 = 实际录入日期 + 具体时间（两行 .ed/.et），原始 r.date/r.time 不改写。 */
+    const realDate = String(r.date || '');
+    const realTime = String(r.time || '--:--:--');
+    const dateTitle = '结算日期：' + (d || '') + '（08:00 前录入归前一天，08:00 后归当天）';
+    const timeTitle = '实际录入：' + realDate + ' ' + realTime + '；结算日期 ' + (d || '') + '（08:00 前归前一天）';
     return '<tr' + hasDgn + '>'
-      + '<td class="d">' + esc(r.date || '') + xferTag + blTag + '</td>'
-      + '<td class="t">' + esc(r.time || '--:--:--') + wee + '</td>'
+      + '<td class="d" title="' + esc(dateTitle) + '">' + esc(d || '') + xferTag + blTag + '</td>'
+      + '<td class="t" title="' + esc(timeTitle) + '"><span class="ed">' + esc(realDate)
+        + '</span><span class="et">' + esc(realTime) + '</span>' + wee + '</td>'
       + recTierCell(c, r)
       + '<td class="n ok'+z(r.gemsLeft)+'">' + intNum(r.gemsLeft) + '</td>'
       + '<td class="n ' + gCls + '">' + num(gInc) + '</td>'
@@ -5145,7 +5158,9 @@ function detailHTML(i){
     +   '<col class="c-num" /><col class="c-num" /><col class="c-num" />'
     +   '<col class="c-act" /></colgroup>'
     + '<thead><tr>'
-    +   '<th>日期</th><th>时间</th><th>档位</th><th>剩余晶石</th><th>本次获取晶石</th>'
+    +   '<th title="按 08:00 分割的结算日（00:00~07:59 的录入归前一天）">结算日期</th>'
+    +   '<th title="实际录入日期与具体时间（两行显示，原始记录不改写）">录入时间</th>'
+    +   '<th>档位</th><th>剩余晶石</th><th>本次获取晶石</th>'
     +   '<th title="纯净口径：打异界实际掉落的晶石（由「剩余晶石 + 秘境消耗 + 卖出 + 转出 − 转入」解收支方程反推，并按本次录入的来源标记归到异界桶）。做「档位 → 产出」分析用这一列，不要用「本次获取晶石」">异界产出</th>'
     +   '<th title="市集收入：来源标记为「市集/转入」的区间净增残差，已自动扣除转入；与异界产出分桶，做档位分析时不计入">市集收入</th>'
     +   '<th>秘境消耗</th>'
