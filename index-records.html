@@ -619,13 +619,15 @@
   table.dt tbody tr:hover{background:rgba(255,255,255,0.025)}
   table.dt td.d{color:var(--dim)}
   table.dt td.t{color:var(--dim);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    font-size:11.5px;letter-spacing:-.2px;opacity:.92;line-height:1.4;white-space:nowrap}
-  /* v14.8：时间列分两行显示「实际录入日期 / 具体时间」，日期列单独显示结算日 */
-  table.dt td.t .ed,table.dt td.t .et{display:block;white-space:nowrap}
+    font-size:11.5px;letter-spacing:-.2px;opacity:.92;line-height:1.4;white-space:nowrap;text-align:center}
+  /* v14.9：第一行实际录入日期居中，第二行「具体时间 + 补录」同行居中 */
+  table.dt td.t .ed{display:block;white-space:nowrap}
+  table.dt td.t .tline{display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
   table.dt td.t .et{color:var(--mute)}
-  table.dt td.t .wee{font-style:normal;font-family:inherit;font-size:10px;font-weight:700;
+  /* v14.9：凌晨录入不再标「凌晨」，改为「补录」标签与具体时间同行居中 */
+  table.dt td.t .bulo{font-style:normal;font-family:inherit;font-size:10px;font-weight:700;
     color:var(--accent2);background:rgba(155,123,255,0.14);border-radius:4px;
-    padding:1px 4px;margin-left:4px;vertical-align:1px}   /* 凌晨录入（00:00~07:59，归前一天） */
+    padding:1px 4px;white-space:nowrap}
   /* 内部转移标记：卖出>0 但收入=0 = 晶石转给陌尘，不是真卖钱 */
   table.dt td.d .xfer{font-style:normal;font-family:inherit;font-size:10px;font-weight:700;
     color:#ffb454;background:rgba(255,180,84,0.14);border:1px solid rgba(255,180,84,0.30);
@@ -1233,6 +1235,10 @@
   .tag{border-radius:5px;padding:1px 6px;font-size:10px;background:#0a0e16;
     border:1px solid #39445a;color:#c3cddd;line-height:16px}
   .tag.lv{background:#0a0e16;border-color:#2f5674;color:#9fd0f0;font-weight:700}
+  /* v14.9：等级/职业标签点击即弹出快捷小浮层（空值也显示占位标签） */
+  #cards .vcard .plate .tags .tag[data-lvjob]{cursor:pointer}
+  #cards .vcard .plate .tags .tag[data-lvjob]:hover{filter:brightness(1.18)}
+  #cards .vcard .plate .tags .tag.empty{opacity:.72;border-style:dashed}
   .tierbox{border-radius:5px;background:#0a0e16;padding:0 4px;line-height:16px}
   .tierbox .tb{font-size:10px;line-height:14px}
 
@@ -1503,15 +1509,11 @@
   table.dt tbody tr.hasdgn:hover{background:rgba(79,195,217,0.15)}
   table.dt td.t,
   table.dt td.n{position:relative}
-  table.dt td.t .wee,
   table.dt td.n i.est{
     position:absolute;right:2px;top:50%;transform:translateY(-50%);
     margin-left:0;font-size:9.5px;line-height:1.2;white-space:nowrap;
-    vertical-align:baseline;opacity:1;
+    vertical-align:baseline;opacity:1;background:#101923;
   }
-  /* 凌晨角标贴时间列第二行（具体时间行）右侧，不遮挡第一行实际录入日期 */
-  table.dt td.t .wee{padding:1px 3px;background:#241c3b;top:auto;bottom:1px;transform:none}
-  table.dt td.n i.est{background:#101923}
 
   /* ============ v14 双晶石 + 产出区线分割（2026-12-11）============
      用户确认版：卡面剩余晶石拆「未绑定(绿/可交易)｜绑定(紫/不可交易)」两格 + 合计；
@@ -1752,6 +1754,27 @@
     <div class="btns">
       <button class="mbtn" type="button" id="wCancel">取消</button>
       <button class="mbtn primary" type="button" id="wOk">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 浮层：等级 / 职业快捷录入（点击卡面标签弹出） ========== -->
+<div class="mask" id="lvMask">
+  <div class="modal panel wealth-modal" role="dialog" aria-modal="true" aria-labelledby="lvTitle">
+    <h2 id="lvTitle"><span class="bar"></span>等级 / 职业</h2>
+    <div class="hint" id="lvHint">直接填写等级与职业，保存后立即更新卡面</div>
+    <div class="field">
+      <label for="lvInput">等级</label>
+      <input id="lvInput" type="text" inputmode="numeric" maxlength="6" placeholder="如 84（可留空）" autocomplete="off" />
+      <div class="err" id="lvErr">等级请填数字</div>
+    </div>
+    <div class="field">
+      <label for="jbInput">职业</label>
+      <input id="jbInput" type="text" maxlength="16" placeholder="如 法师 / 物理弩（可留空）" autocomplete="off" />
+    </div>
+    <div class="btns">
+      <button class="mbtn" type="button" id="lvCancel">取消</button>
+      <button class="mbtn primary" type="button" id="lvOk">确定</button>
     </div>
   </div>
 </div>
@@ -4978,9 +5001,9 @@ function detailHTML(i){
     const p     = recParts(r, c);
     const net = p.value - dayLabor;
     const pCls = net > 0 ? ' income' : (net < 0 ? ' neg' : ' inc-zero');
-    /* 凌晨标记：00:00~07:59 的录入按结算日归属前一天，给个视觉提示 */
+    /* v14.9：凌晨补录标记改为「补录」，与具体时间同行居中 */
     const weeHour = parseInt(String(r.time || '').split(':')[0], 10);
-    const wee = (weeHour >= 0 && weeHour < 8) ? '<i class="wee">凌晨</i>' : '';
+    const wee = (weeHour >= 0 && weeHour < 8) ? '<i class="bulo">补录</i>' : '';
     /* 内部转移标记：这笔晶石转给别的号，不是真卖钱 */
     const xferAmt = p.xfer;
     const xfer  = xferAmt > 0;
@@ -5073,7 +5096,7 @@ function detailHTML(i){
     return '<tr' + hasDgn + '>'
       + '<td class="d" title="' + esc(dateTitle) + '">' + esc(d || '') + xferTag + blTag + '</td>'
       + '<td class="t" title="' + esc(timeTitle) + '"><span class="ed">' + esc(realDate)
-        + '</span><span class="et">' + esc(realTime) + '</span>' + wee + '</td>'
+        + '</span><span class="tline"><span class="et">' + esc(realTime) + '</span>' + wee + '</span></td>'
       + recTierCell(c, r)
       + '<td class="n ok'+z(r.gemsLeft)+'">' + intNum(r.gemsLeft) + '</td>'
       + '<td class="n ' + gCls + '">' + num(gInc) + '</td>'
@@ -5519,8 +5542,10 @@ function cardHTML(c, i, disp, gc){
     +     '<span class="nm' + (c.name ? '' : ' empty') + (recordedToday(c) ? ' today' : '') + '">'
     +       (c.name ? esc(c.name) : '未命名角色') + '</span>'
     +     '<span class="tags">'
-    +       (c.level !== '' && c.level != null ? '<span class="tag lv">Lv.' + esc(c.level) + '</span>' : '')
-    +       (c.job ? '<span class="tag">' + esc(c.job) + '</span>' : '')
+    +       '<span class="tag lv' + (c.level === '' || c.level == null ? ' empty' : '') + '" data-lvjob="' + i + '" '
+    +         'title="点击快捷录入等级 / 职业">' + (c.level !== '' && c.level != null ? 'Lv.' + esc(c.level) : 'Lv.+') + '</span>'
+    +       '<span class="tag' + (c.job ? '' : ' empty') + '" data-lvjob="' + i + '" '
+    +         'title="点击快捷录入等级 / 职业">' + (c.job ? esc(c.job) : '职业+') + '</span>'
     +       tierBoxCard(c)
     +     '</span>'
     +   '</div>'
@@ -6755,6 +6780,56 @@ document.getElementById('wMask').addEventListener('click', function(e){
   if(e.target === this) closeWealth();   /* 点空白处关闭 */
 });
 
+/* ---- 等级 / 职业快捷小浮层：点击卡面标签即可录入，不必打开完整「修改」弹窗 ---- */
+let ljEditIdx = -1;
+function openLvJob(i, focus){
+  const c = ACCOUNTS[i]; if(!c) return;
+  ljEditIdx = i;
+  document.getElementById('lvTitle').innerHTML = '<span class="bar"></span>' + esc(c.name || c.account || '角色') + ' · 等级 / 职业';
+  document.getElementById('lvInput').value = (c.level != null && c.level !== '') ? String(c.level) : '';
+  document.getElementById('jbInput').value = c.job || '';
+  document.getElementById('lvErr').style.display = 'none';
+  document.getElementById('lvMask').classList.add('show');
+  setTimeout(function(){
+    try{
+      const el = document.getElementById(focus === 'job' ? 'jbInput' : 'lvInput');
+      el.focus(); el.select();
+    }catch(_){}
+  }, 60);
+}
+function closeLvJob(){
+  document.getElementById('lvMask').classList.remove('show');
+  ljEditIdx = -1;
+}
+function saveLvJob(){
+  const lvRaw = document.getElementById('lvInput').value.trim();
+  const job   = document.getElementById('jbInput').value.trim();
+  if(lvRaw !== '' && !/^\d+$/.test(lvRaw)){
+    document.getElementById('lvErr').style.display = ''; return;
+  }
+  const c = ACCOUNTS[ljEditIdx];
+  if(c){
+    c.level = lvRaw === '' ? '' : Number(lvRaw);
+    c.job = job;
+    render(); saveLocal();
+    toast((c.name || c.account || '该角色') + '：已保存（'
+      + (c.level !== '' && c.level != null ? 'Lv.' + c.level : '等级未填')
+      + (c.job ? ' · ' + c.job : '') + '）');
+  }
+  closeLvJob();
+}
+document.getElementById('lvCancel').addEventListener('click', closeLvJob);
+document.getElementById('lvOk').addEventListener('click', saveLvJob);
+document.getElementById('lvMask').addEventListener('click', function(e){
+  if(e.target === this) closeLvJob();
+});
+['lvInput','jbInput'].forEach(function(id){
+  document.getElementById(id).addEventListener('keydown', function(e){
+    if(e.key === 'Escape'){ e.preventDefault(); closeLvJob(); }
+    if(e.key === 'Enter'){ e.preventDefault(); saveLvJob(); }
+  });
+});
+
 document.getElementById('mdCancel').addEventListener('click', closeModal);
 document.getElementById('mdOk').addEventListener('click', modalOk);
 document.getElementById('mdDel').addEventListener('click', function(){
@@ -6803,6 +6878,10 @@ document.addEventListener('click', function(e){
   /* 财富值快捷输入（2026-11-06）：点击卡面财富数值 → 独立小浮层，只填这一个值 */
   const wt = e.target.closest('[data-wealth]');
   if(wt){ openWealth(Number(wt.dataset.wealth)); return; }
+
+  /* 等级 / 职业快捷小浮层（v14.9）：点击卡面标签直接录入 */
+  const lj = e.target.closest('[data-lvjob]');
+  if(lj){ openLvJob(Number(lj.dataset.lvjob), lj.classList.contains('lv') ? 'level' : 'job'); return; }
 
   /* 代练开关（卡面快捷入口）：与每日信息面板的代练勾选同一份数据 */
   const dl = e.target.closest('[data-dltoday]');
