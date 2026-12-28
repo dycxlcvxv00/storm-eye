@@ -300,6 +300,9 @@
     align-items:center;justify-content:center;opacity:.9;color:var(--el)}
   .sm .k .ico svg{width:14px;height:14px;display:block}
   .sm .v{font-size:24px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+  /* v14.10：异界产出总量 / 剩余晶石总量下方的绑定·未绑定细项 */
+  #summary .sm .sub{font-size:11px;font-weight:600;color:var(--dim);line-height:1.3;
+    font-variant-numeric:tabular-nums;white-space:nowrap;opacity:.9}
   .sm.c-roles{--el:#2fe6d0}   .sm.c-roles   .v{color:var(--accent)}
   .sm.c-left {--el:#57e39b}   .sm.c-left    .v{color:var(--ok)}
   .sm.c-gain {--el:#7fd4ff}   .sm.c-gain    .v{color:#7fd4ff}
@@ -1580,7 +1583,7 @@
          改版后浏览器可能还显示旧样式。这个小徽标直接印在页面右上角，
          一眼就能确认当前浏览器加载的是哪一版 —— 不必再靠刷新碰运气。
          改动样式时同步更新这里的版本号。 -->
-    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v14.5</span>
+    <span class="ver" id="verStamp" title="当前页面版本（用于确认是否已加载到最新样式/口径）">v14.10</span>
     <button class="season" id="seasonBtn" type="button"
             title="点击选择赛季：显示各赛季起始时间，点击切换（当前赛季可写，历史归档只读）">
       <span id="seasonStamp">纷争赛季 · S2</span><span class="caret">▾</span>
@@ -3280,7 +3283,7 @@ function totals(c){
               craftInferred:0, unrecordedOther:0,
               /* v14.4：绑定晶石减少扣掉秘境消耗后，剩余计入装备打造（绑定只用于秘境/打造） */
               craftBound:0,
-              dungeonGain:0, hasDun:false, dunManual:false,
+              dungeonGain:0, dungeonGainBound:0, dungeonGainUnbound:0, hasDun:false, dunManual:false,
               dunFromClosure:false, dunLegacy:false, dunFromBound:false,
               /* 市集收入：dsrc=mkt 段的净增残差（**已扣转入**，与转移天然不重叠） */
               marketGain:0, hasMkt:false,
@@ -3300,6 +3303,10 @@ function totals(c){
     const dg = dungeonGainEffective(r, c);
     if(dg.v != null){
       t.dungeonGain += dg.v;
+      /* v14.10：异界产出拆绑定/未绑定细项（绑定只能来自异界；未绑定=产出−绑定） */
+      const db = Math.round(Number(dg.bound) || 0);
+      t.dungeonGainBound += db;
+      t.dungeonGainUnbound += Math.max(0, dg.v - db);
       t.hasDun = true;
       if(dg.src === 'manual') t.dunManual = true;
       else if(dg.src === 'closure') t.dunFromClosure = true;
@@ -3577,7 +3584,9 @@ function summarize(list){
     a.profit += (t.soldValue - t.laborCost);
     /* 异界产出（纯净口径）：只累加记了的；hasDun 表示"至少有角色记过" */
     if(t.hasDun){
-      a.dungeonGain += t.dungeonGain; a.hasDun = true;
+      a.dungeonGain += t.dungeonGain;
+      a.dungeonGainBound += t.dungeonGainBound; a.dungeonGainUnbound += t.dungeonGainUnbound;
+      a.hasDun = true;
       if(t.dunManual) a.dunManual = true;
       if(t.dunFromClosure) a.dunFromClosure = true;
       if(t.dunLegacy) a.dunLegacy = true;
@@ -3592,7 +3601,7 @@ function summarize(list){
   }, { roles:list.length, gemsLeft:0, boundLeft:0, gemsTotal:0, gained:0, gemsSold:0,
        soldValue:0, laborCost:0, profit:0, chaosCost:0, craftCost:0,
        craftInferred:0, unrecordedOther:0, craftBound:0,
-       dungeonGain:0, hasDun:false, dunManual:false,
+       dungeonGain:0, dungeonGainBound:0, dungeonGainUnbound:0, hasDun:false, dunManual:false,
        dunFromClosure:false, dunLegacy:false, dunFromBound:false,
        marketGain:0, hasMkt:false,
        xferIn:0, xferOut:0 });
@@ -3643,7 +3652,7 @@ function groupRecordsByDate(c){
 function dayTotals(c, dayRecs){
   const t = { gemsLeft:0, gained:0, gemsSold:0, soldValue:0,
               laborCost:0, profit:0, chaosCost:0, transfer:0, recordCount:0,
-              dungeonGain:0, hasDun:false, otherGain:0,
+              dungeonGain:0, dungeonGainBound:0, dungeonGainUnbound:0, hasDun:false, otherGain:0,
               dunManual:false, dunFromClosure:false, dunLegacy:false, dunFromBound:false,
               marketGain:0, hasMkt:false };
   if(!dayRecs || !dayRecs.length) return t;
@@ -3662,6 +3671,9 @@ function dayTotals(c, dayRecs){
     const dg = dungeonGainEffective(r, c);
     if(dg.v != null){
       t.dungeonGain += dg.v;
+      const db = Math.round(Number(dg.bound) || 0);
+      t.dungeonGainBound += db;
+      t.dungeonGainUnbound += Math.max(0, dg.v - db);
       t.hasDun = true;
       if(dg.src === 'manual') t.dunManual = true;
       else if(dg.src === 'closure') t.dunFromClosure = true;
@@ -4764,10 +4776,12 @@ function renderSummary(sum, animate){
   const items = [
     { cls:'c-roles', slot:'s-roles', ico:'roles', key:'roles',      k:'角色数量',         v:num(sum.roles) },
     { cls:'c-dun',   slot:'s-data',  ico:'gem',   key:'dungeonGain', k:'异界产出总量(纯口径)', v:sum.hasDun ? intNum(sum.dungeonGain) : '未记录',
+      sub:sum.hasDun ? ('绑定 ' + intNum(sum.dungeonGainBound) + ' · 未绑定 ' + intNum(sum.dungeonGainUnbound)) : '',
       tip:'纯净口径：只含打异界掉落的晶石。来源：' + (dungeonSourceLabel(sum) || '未记录')
         + '（闭合反推 = 由「剩余晶石 + 秘境消耗 + 卖出 + 转出 − 转入」解收支方程算出来，再按录入时点的来源标记分桶）'
         + (sum.hasMkt ? ('；另有市集收入 ' + intNum(sum.marketGain) + ' 未计入本数') : '') },
     { cls:'c-left',  slot:'s-data',  ico:'gem',   key:'gemsLeft',   k:'剩余晶石总量',     v:intNum(sum.gemsTotal),
+      sub:'绑定 ' + intNum(sum.boundLeft) + ' · 未绑定 ' + intNum(sum.gemsLeft),
       tip:'未绑定 ' + intNum(sum.gemsLeft) + '（可交易） + 绑定 ' + intNum(sum.boundLeft) + '（不可交易） = 合计 ' + intNum(sum.gemsTotal) },
     { cls:'c-gain',  slot:'s-data',  ico:'gain',  key:'gained',     k:'累计产出(异界+市集)', v:num(sum.gained),
       tip:'产出侧合计 = 异界产出 + 市集收入（已扣内部转移）。'
@@ -4827,6 +4841,7 @@ function renderSummary(sum, animate){
       + '<span class="k">' + ico(i.ico) + i.k + '</span>'
       + '<span class="v" data-sum="' + i.key + '"'
       + (i.tip ? ' title="' + i.tip + '"' : '') + '>' + i.v + '</span>'
+      + (i.sub ? '<span class="sub" data-sub="' + i.key + '">' + i.sub + '</span>' : '')
       + '</div>';
   }).join('') + srcRow + unrecRow + extra + '<div class="sm s-exp" aria-hidden="true"></div>';
   /* 负值标红：已获取、净利润、秘境消耗都可能为负 */
@@ -4916,6 +4931,10 @@ function refreshNumbers(i){
   setText('[data-sum="roles"]',     num(sum.roles));
   setText('[data-sum="dungeonGain"]', sum.hasDun ? intNum(sum.dungeonGain) : '未记录', true);
   setText('[data-sum="gemsLeft"]',  intNum(sum.gemsTotal), true);
+  /* v14.10：绑定/未绑定细项随录入实时刷新 */
+  setText('[data-sub="dungeonGain"]', sum.hasDun
+    ? ('绑定 ' + intNum(sum.dungeonGainBound) + ' · 未绑定 ' + intNum(sum.dungeonGainUnbound)) : '');
+  setText('[data-sub="gemsLeft"]', '绑定 ' + intNum(sum.boundLeft) + ' · 未绑定 ' + intNum(sum.gemsLeft));
   setText('[data-sum="gained"]',    num(sum.gained),       true);
   setText('[data-sum="gemsSold"]',  intNum(sum.gemsSold),  true);
   setText('[data-sum="soldValue"]', money(sum.soldValue),  true);
@@ -5523,11 +5542,12 @@ function cardHTML(c, i, disp, gc){
       + 'title="点击切换「' + f.label + '」状态（当前：' + (on ? '已开启' : '未开启') + '）">'
       + f.label + '</span>';
   }).join('');
-  /* 代练开关：点亮 = 今天计人工费（单价随结算日分档，见 laborRate，与每日面板代练勾选同一份数据） */
-  const dlon = laborOfDay(c, today()) > 0;
-  const dltitle = c.laborAll
-    ? '代练开关（默认代练）：点亮=今天计人工费 '+laborRate(today())+'；点击取消当天'
-    : '代练开关：点亮=今天计人工费 '+laborRate(today())+'；熄灭=自己打的免单';
+  /* 代练开关（v14.10）：点击一次常亮，直到下次点击取消；
+     常亮期间所有录入日都按代练计人工费（单价随结算日分档，见 laborRate）。 */
+  const dlon = !!c.laborAll;
+  const dltitle = dlon
+    ? '代练已常亮：所有录入日均计人工费（' + laborRate(today()) + ' 元/天起）；点击取消'
+    : '代练未开启：点击后常亮，之后每次录入都统计为代练';
   const numInput = (f, ph) =>
     '<input class="input" type="number" inputmode="decimal" step="any" '
     + 'data-i="' + i + '" data-f="' + f + '" placeholder="' + ph + '" />';
@@ -5705,7 +5725,7 @@ const DAILY_FOLD_KEY = 'gem-ledger-day-fold-';
 function daySummarize(date){
   const acc = { roles:0, records:0, gained:0, gemsSold:0,
                 soldValue:0, laborCost:0, profit:0, chaosCost:0,
-                dungeonGain:0, hasDun:false, otherGain:0,
+                dungeonGain:0, dungeonGainBound:0, dungeonGainUnbound:0, hasDun:false, otherGain:0,
               dunManual:false, dunFromClosure:false, dunLegacy:false, dunFromBound:false,
               marketGain:0, hasMkt:false };
   ACCOUNTS.forEach(function(c){
@@ -5722,7 +5742,9 @@ function daySummarize(date){
     acc.chaosCost += t.chaosCost;
     /* 异界产出：只累加当天确实记了的；一个角色都没记 → hasDun=false */
     if(t.hasDun){
-      acc.dungeonGain += t.dungeonGain; acc.hasDun = true;
+      acc.dungeonGain += t.dungeonGain;
+      acc.dungeonGainBound += t.dungeonGainBound; acc.dungeonGainUnbound += t.dungeonGainUnbound;
+      acc.hasDun = true;
       if(t.dunManual) acc.dunManual = true;
       if(t.dunFromClosure) acc.dunFromClosure = true;
       if(t.dunLegacy) acc.dunLegacy = true;
@@ -6883,29 +6905,19 @@ document.addEventListener('click', function(e){
   const lj = e.target.closest('[data-lvjob]');
   if(lj){ openLvJob(Number(lj.dataset.lvjob), lj.classList.contains('lv') ? 'level' : 'job'); return; }
 
-  /* 代练开关（卡面快捷入口）：与每日信息面板的代练勾选同一份数据 */
+  /* 代练开关（v14.10）：点击一次常亮，直到下次点击取消；
+     常亮 = laborAll:true，所有录入日都按代练计费，不再只针对今天。 */
   const dl = e.target.closest('[data-dltoday]');
   if(dl){
     const i = Number(dl.dataset.dltoday);
     const c = ACCOUNTS[i];
     if(!c) return;
-    const d = today();
-    let on;
-    if(c.laborAll){
-      c.laborOff = c.laborOff || [];
-      const k = c.laborOff.indexOf(d);
-      on = k >= 0;                      /* 在例外集=当前熄灭 → 点亮 */
-      if(on) c.laborOff.splice(k, 1); else c.laborOff.push(d);
-    } else {
-      c.laborDays = c.laborDays || [];
-      const k = c.laborDays.indexOf(d);
-      on = k < 0;                       /* 不在代练集=当前熄灭 → 点亮 */
-      if(on) c.laborDays.push(d); else c.laborDays.splice(k, 1);
-    }
-    dl.classList.toggle('on', on);
-    refreshNumbers(i);
+    const on = !c.laborAll;
+    c.laborAll = on;
+    if(on) c.laborOff = [];             /* 点亮时清掉旧的取消例外，全量计代练 */
+    render();
     saveLocal();
-    toast((c.name || c.account || '该角色') + (on ? '：记代练（' + laborRate(d) + '）' : '：自己打的（免单）'));
+    toast((c.name || c.account || '该角色') + (on ? '：代练已常亮（之后每次录入都计代练）' : '：已取消代练（免单）'));
     return;
   }
 
